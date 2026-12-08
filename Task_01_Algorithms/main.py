@@ -1,0 +1,195 @@
+from linear_search import linear_search
+from binary_search import binary_search
+from hash_search import hash_search
+
+# SAMPLE CUSTOMER DATA
+customers = [
+    {"customer_id": "C001","customer_name": "Kamal Perera","phone": "0771234567"},
+    {"customer_id": "C002", "customer_name": "Nimal Silva","phone": "0712345678"},
+    {"customer_id": "C003", "customer_name": "Amal Fernando","phone": "0763456789"},
+    {"customer_id": "C004","customer_name": "Saman Jayasuriya","phone": "0754567890"}
+]
+# SAMPLE VEHICLE DATA
+vehicles = [
+    {"registration_number": "CAB-1234","vehicle_model": "Toyota Axio","vehicle_type": "Car","status": "Available"},
+    {"registration_number": "CBB-5678","vehicle_model": "Honda Vezel","vehicle_type": "SUV","status": "Rented"},
+    {"registration_number": "CAD-9012","vehicle_model": "Suzuki Alto","vehicle_type": "Car","status": "Available"},
+    {"registration_number": "CBF-3456","vehicle_model": "Toyota Aqua","vehicle_type": "Car","status": "Available"}
+]
+
+# DISPLAY FUNCTIONS
+def display_records(results):
+    #Display all matching records.
+    if not results:
+        print("\nNo matching records found.")
+        return
+
+    print("\n" + "=" * 50)
+    print(f"SEARCH RESULTS: {len(results)} RECORD(S) FOUND")
+    print("=" * 50)
+
+    for number, record in enumerate(results, start=1):
+        print(f"\nRecord {number}")
+
+        for key, value in record.items():
+            print(f"{key.replace('_', ' ').title()}: {value}")
+
+        print("-" * 40)
+
+def display_all_records():
+    #Display all customer and vehicle records.
+    print("\n========== CUSTOMER RECORDS ==========")
+    display_records(customers)
+    print("\n========== VEHICLE RECORDS ==========")
+    display_records(vehicles)
+
+# ALGORITHM SELECTION
+def select_algorithm():
+    #Allow users to choose a searching algorithm.
+    algorithms = {
+        "1": linear_search,
+        "2": binary_search,
+        "3": hash_search
+    }
+    print("\nSELECT SEARCH ALGORITHM")
+    print("1. Linear Search")
+    print("2. Binary Search")
+    print("3. Hash-Based Search")
+
+    choice = input("Enter your choice: ").strip()
+
+    if choice not in algorithms:
+        print("\nInvalid algorithm selection.")
+        return None
+    return algorithms[choice]
+
+# DATASET SELECTION
+def select_dataset():
+    #Allow users to choose customers or vehicles.
+    print("\nSELECT DATASET")
+    print("1. Customers")
+    print("2. Vehicles")
+
+    choice = input("Enter your choice: ").strip()
+    if choice == "1":
+        return customers, {
+            "1": "customer_id",
+            "2": "customer_name"
+        }
+
+    elif choice == "2":
+        return vehicles, {
+            "1": "registration_number",
+            "2": "vehicle_model"
+        }
+    print("\nInvalid dataset selection.")
+    return None, None
+
+# SEARCH CRITERIA
+def select_search_field(search_fields):
+    #Allow users to choose a record attribute.
+
+    print("\nSELECT SEARCH CRITERIA")
+
+    for number, field in search_fields.items():
+        print(f"{number}. {field.replace('_', ' ').title()}")
+
+    choice = input("Enter your choice: ").strip()
+    if choice not in search_fields:
+        print("\nInvalid search criteria.")
+        return None
+    return search_fields[choice]
+
+# SEARCH FUNCTION
+def search_records():
+    #Execute the selected search algorithm.
+    algorithm = select_algorithm()
+
+    if algorithm is None:
+        return
+    dataset, search_fields = select_dataset()
+
+    if dataset is None:
+        return
+    search_key = select_search_field(search_fields)
+
+    if search_key is None:
+        return
+    search_value = input(f"Enter {search_key.replace('_', ' ')}: ").strip()
+
+    if not search_value:
+        print("\nSearch value cannot be empty.")
+        return
+    results = algorithm(dataset, search_key, search_value)
+    display_records(results)
+
+# AVAILABLE VEHICLE SEARCH
+def search_available_vehicles():
+    #Display vehicles that are currently available.
+
+    available_vehicles = [
+        vehicle for vehicle in vehicles
+        if str(vehicle.get("status", "")).casefold() == "available"
+    ]
+    print("\nAVAILABLE VEHICLES")
+    display_records(available_vehicles)
+
+# MAIN MENU WITH EXCEPTION HANDLING
+def main():
+    #Run the application with exception handling.
+    try:
+        while True:
+            print("\n" + "=" * 50)
+            print("           ABC VEHICLE RENTALS")
+            print("        SEARCH MANAGEMENT SYSTEM")
+            print("=" * 50)
+
+            print("1. Search Customer or Vehicle")
+            print("2. Display All Records")
+            print("3. View Available Vehicles")
+            print("4. Exit")
+
+            try:
+                choice = input("\nEnter your choice: ").strip()
+
+            except EOFError:
+                print("\nInput stream closed. Exiting application.")
+                break
+
+            try:
+                if choice == "1":
+                    search_records()
+
+                elif choice == "2":
+                    display_all_records()
+
+                elif choice == "3":
+                    search_available_vehicles()
+
+                elif choice == "4":
+                    print("\nThank you for using ABC Vehicle Rentals.")
+                    print("Application closed successfully.")
+                    break
+
+                else:
+                    print("\nInvalid menu option. Please try again.")
+
+            except (KeyError, TypeError, AttributeError, ValueError) as error:
+                print("\nA data or processing error occurred.")
+                print(f"Details: {error}")
+                print("Please try again.")
+
+            except Exception as error:
+                print("\nAn unexpected application error occurred.")
+                print(f"Error type: {type(error).__name__}")
+                print("The application will attempt to continue.")
+
+    except KeyboardInterrupt:
+        print("\n\nApplication interrupted by the user.")
+
+    finally:
+        print("\nABC Vehicle Rentals application terminated.")
+
+# APPLICATION ENTRY
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,99 @@
+
+[
+    {
+        "vehicle_id": "V000001",
+        "registration_number": "CAB-1234",
+        "vehicle_model": "Toyota Axio",
+        "vehicle_type": "Car",
+        "daily_rate": 8500.00,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.00
+    },
+    {
+        "vehicle_id": "V000002",
+        "registration_number": "CAD-5678",
+        "vehicle_model": "Honda Vezel",
+        "vehicle_type": "SUV",
+        "daily_rate": 12000.00,
+        "status": "Rented",
+        "rented_by": "C000001",
+        "rental_date": "2026-12-07",
+        "expected_return_date": "2026-12-12",
+        "estimated_rental_fee": 60000.00
+    },
+    {
+        "vehicle_id": "V000003",
+        "registration_number": "CAA-9012",
+        "vehicle_model": "Suzuki Alto",
+        "vehicle_type": "Car",
+        "daily_rate": 5000.00,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.00
+    },
+    {
+        "vehicle_id": "V000004",
+        "registration_number": "CBB-3456",
+        "vehicle_model": "Toyota Hiace",
+        "vehicle_type": "Van",
+        "daily_rate": 15000.00,
+        "status": "Rented",
+        "rented_by": "C000002",
+        "rental_date": "2026-12-05",
+        "expected_return_date": "2026-12-09",
+        "estimated_rental_fee": 60000.00
+    },
+    {
+        "vehicle_id": "V000005",
+        "registration_number": "CAB-7890",
+        "vehicle_model": "Nissan Leaf",
+        "vehicle_type": "Electric Car",
+        "daily_rate": 9500.00,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.00
+    },
+    {
+        "vehicle_id": "V000006",
+        "registration_number": "CDE-2345",
+        "vehicle_model": "Mitsubishi Outlander",
+        "vehicle_type": "SUV",
+        "daily_rate": 14000.00,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.00
+    },
+    {
+        "vehicle_id": "V000007",
+        "registration_number": "CBF-6789",
+        "vehicle_model": "Toyota Aqua",
+        "vehicle_type": "Car",
+        "daily_rate": 7500.00,
+        "status": "Rented",
+        "rented_by": "C000003",
+        "rental_date": "2026-12-08",
+        "expected_return_date": "2026-12-10",
+        "estimated_rental_fee": 15000.00
+    },
+    {
+        "vehicle_id": "V000008",
+        "registration_number": "CAA-4567",
+        "vehicle_model": "Honda Dio",
+        "vehicle_type": "Motorcycle",
+        "daily_rate": 2500.00,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.00
+    }
+]
