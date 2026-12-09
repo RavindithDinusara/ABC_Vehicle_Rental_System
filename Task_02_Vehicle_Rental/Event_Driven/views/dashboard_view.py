@@ -41,8 +41,6 @@ class DashboardView:
             if rental.get("status") == "Rented"
         )
 
-        self.create_welcome_section()
-
         self.create_stat_cards(
             len(customers),
             len(vehicles),
@@ -51,28 +49,6 @@ class DashboardView:
         )
 
         self.create_monthly_income_chart(rentals)
-
-    def create_welcome_section(self):
-        welcome = ctk.CTkFrame(
-            self.parent,
-            fg_color="#FFFFFF",
-            corner_radius=14
-        )
-        welcome.pack(fill="x", pady=(0, 22))
-
-        ctk.CTkLabel(
-            welcome,
-            text="Welcome to ABC Vehicle Rentals",
-            font=("Arial", 25, "bold"),
-            text_color="#17243A"
-        ).pack(anchor="w", padx=24, pady=(22, 5))
-
-        ctk.CTkLabel(
-            welcome,
-            text="Manage customers, vehicles, rentals and returns from one place.",
-            font=("Arial", 13),
-            text_color="#64748B"
-        ).pack(anchor="w", padx=24, pady=(0, 22))
 
     def create_stat_cards(
         self,

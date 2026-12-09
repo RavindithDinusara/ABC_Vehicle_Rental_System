@@ -18,27 +18,6 @@ class CustomerView:
         self.parent.grid_columnconfigure(0, weight=1)
         self.parent.grid_rowconfigure(2, weight=1)
 
-        # Page heading
-        heading = ctk.CTkFrame(
-            self.parent,
-            fg_color="transparent"
-        )
-        heading.grid(row=0, column=0, sticky="ew", pady=(0, 18))
-
-        ctk.CTkLabel(
-            heading,
-            text="Customer Directory",
-            font=("Arial", 23, "bold"),
-            text_color="#17243A"
-        ).pack(anchor="w")
-
-        ctk.CTkLabel(
-            heading,
-            text="Register, search and manage customer information.",
-            font=("Arial", 12),
-            text_color="#64748B"
-        ).pack(anchor="w", pady=(5, 0))
-
         # Customer form
         form = ctk.CTkFrame(
             self.parent,

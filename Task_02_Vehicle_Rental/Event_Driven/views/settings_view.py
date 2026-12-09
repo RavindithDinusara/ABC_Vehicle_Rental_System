@@ -15,26 +15,6 @@ class SettingsView:
     def create_interface(self):
         self.parent.grid_columnconfigure(0, weight=1)
 
-        heading = ctk.CTkLabel(
-            self.parent,
-            text="System Settings",
-            font=ctk.CTkFont(size=25, weight="bold")
-        )
-        heading.grid(
-            row=0, column=0,
-            sticky="w", padx=25, pady=(25, 5)
-        )
-
-        subtitle = ctk.CTkLabel(
-            self.parent,
-            text="Configure rental charges and system preferences.",
-            text_color="gray"
-        )
-        subtitle.grid(
-            row=1, column=0,
-            sticky="w", padx=25, pady=(0, 20)
-        )
-
         panel = ctk.CTkFrame(
             self.parent,
             corner_radius=12

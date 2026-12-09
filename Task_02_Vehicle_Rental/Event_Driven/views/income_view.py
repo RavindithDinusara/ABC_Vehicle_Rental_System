@@ -27,34 +27,6 @@ class IncomeView:
     def create_interface(self):
 
         self.parent.grid_columnconfigure(0, weight=1)
-
-        # Page heading
-        heading = ctk.CTkFrame(
-            self.parent,
-            fg_color="transparent"
-        )
-        heading.grid(
-            row=0,
-            column=0,
-            sticky="ew",
-            padx=10,
-            pady=(10, 15)
-        )
-
-        ctk.CTkLabel(
-            heading,
-            text="Income & Financial Reports",
-            font=("Arial", 25, "bold"),
-            text_color="#17243A"
-        ).pack(anchor="w")
-
-        ctk.CTkLabel(
-            heading,
-            text="Analyse completed rental income and generate financial reports.",
-            font=("Arial", 13),
-            text_color="#64748B"
-        ).pack(anchor="w", pady=(5, 0))
-
         self.create_filter_section()
         self.create_summary_section()
         self.create_transaction_section()

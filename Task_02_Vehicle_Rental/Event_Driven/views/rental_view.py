@@ -28,30 +28,6 @@ class RentalView:
 
         self.parent.grid_columnconfigure(0, weight=1)
 
-        # Page heading
-        heading = ctk.CTkFrame(
-            self.parent,
-            fg_color="transparent"
-        )
-        heading.grid(
-            row=0, column=0,
-            sticky="ew", pady=(0, 12)
-        )
-
-        ctk.CTkLabel(
-            heading,
-            text="Vehicle Rental Operations",
-            font=("Arial", 23, "bold"),
-            text_color="#17243A"
-        ).pack(anchor="w")
-
-        ctk.CTkLabel(
-            heading,
-            text="Select a customer, choose an available vehicle and confirm the rental.",
-            font=("Arial", 12),
-            text_color="#64748B"
-        ).pack(anchor="w", pady=(4, 0))
-
         # Customer and vehicle selection
         selection = ctk.CTkFrame(
             self.parent,

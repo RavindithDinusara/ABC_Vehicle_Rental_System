@@ -27,21 +27,7 @@ class ReturnView:
 
     def create_interface(self):
         self.parent.grid_columnconfigure(0, weight=1)
-        self.parent.grid_rowconfigure(3, weight=1)
-
-        heading = ctk.CTkLabel(
-            self.parent,
-            text="Return Management",
-            font=ctk.CTkFont(size=25, weight="bold")
-        )
-        heading.grid(row=0, column=0, sticky="w", padx=25, pady=(20, 5))
-
-        subtitle = ctk.CTkLabel(
-            self.parent,
-            text="Manage vehicle returns, late fees and completed rental records.",
-            text_color="gray"
-        )
-        subtitle.grid(row=1, column=0, sticky="w", padx=25, pady=(0, 15))
+        self.parent.grid_rowconfigure(1, weight=1)
 
         self.create_search_section()
         self.create_return_section()
@@ -50,8 +36,8 @@ class ReturnView:
     def create_search_section(self):
         panel = ctk.CTkFrame(self.parent, corner_radius=12)
         panel.grid(
-            row=2, column=0, sticky="ew",
-            padx=25, pady=8
+            row=0, column=0, sticky="nsew",
+            padx=(25, 8), pady=8
         )
         panel.grid_columnconfigure(0, weight=1)
 
@@ -89,10 +75,13 @@ class ReturnView:
             corner_radius=12
         )
         self.return_panel.grid(
-            row=3, column=0, sticky="ew",
-            padx=25, pady=8
+            row=0, column=1, sticky="nsew",
+            padx=(8, 25), pady=8
         )
         self.return_panel.grid_columnconfigure(0, weight=1)
+
+        self.parent.grid_columnconfigure(0, weight=1)
+        self.parent.grid_columnconfigure(1, weight=1)
 
         ctk.CTkLabel(
             self.return_panel,
@@ -168,11 +157,11 @@ class ReturnView:
     def create_records_section(self):
         records = ctk.CTkFrame(self.parent, corner_radius=12)
         records.grid(
-            row=4, column=0, sticky="nsew",
+            row=1, column=0, columnspan=2, sticky="nsew",
             padx=25, pady=8
         )
         records.grid_columnconfigure(0, weight=1)
-        records.grid_rowconfigure(1, weight=1)
+        records.grid_rowconfigure(0, weight=1)
 
         self.records_tab = ctk.CTkTabview(records)
         self.records_tab.grid(
