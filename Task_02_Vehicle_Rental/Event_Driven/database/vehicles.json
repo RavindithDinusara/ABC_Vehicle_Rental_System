@@ -1,3 +1,4 @@
+
 [
     {
         "vehicle_id": "V000001",
@@ -44,8 +45,8 @@
         "status": "Rented",
         "rented_by": "C000002",
         "rental_date": "2026-12-05",
-        "expected_return_date": "2026-12-09",
-        "estimated_rental_fee": 60000.0
+        "expected_return_date": "2026-12-10",
+        "estimated_rental_fee": 75000.0
     },
     {
         "vehicle_id": "V000005",
@@ -89,6 +90,54 @@
         "vehicle_model": "Honda Dio",
         "vehicle_type": "Motorcycle",
         "daily_rate": 2500.0,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.0
+    },
+    {
+        "vehicle_id": "V000009",
+        "registration_number": "CAG-1122",
+        "vehicle_model": "Toyota Prius",
+        "vehicle_type": "Car",
+        "daily_rate": 10000.0,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.0
+    },
+    {
+        "vehicle_id": "V000010",
+        "registration_number": "CAD-3344",
+        "vehicle_model": "Suzuki Wagon R",
+        "vehicle_type": "Car",
+        "daily_rate": 6500.0,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.0
+    },
+    {
+        "vehicle_id": "V000011",
+        "registration_number": "CBE-5566",
+        "vehicle_model": "Toyota KDH",
+        "vehicle_type": "Van",
+        "daily_rate": 18000.0,
+        "status": "Available",
+        "rented_by": null,
+        "rental_date": null,
+        "expected_return_date": null,
+        "estimated_rental_fee": 0.0
+    },
+    {
+        "vehicle_id": "V000012",
+        "registration_number": "CAF-7788",
+        "vehicle_model": "Bajaj Pulsar",
+        "vehicle_type": "Motorcycle",
+        "daily_rate": 3000.0,
         "status": "Available",
         "rented_by": null,
         "rental_date": null,

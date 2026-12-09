@@ -1,27 +1,53 @@
+
 [
     {
         "customer_id": "C000001",
-        "customer_name": "Kamal Perera",
+        "customer_name": "Kasun Perera",
         "phone": "0712345678"
     },
     {
         "customer_id": "C000002",
-        "customer_name": "Nimal Fernando",
-        "phone": "0723456789"
+        "customer_name": "Nimali Fernando",
+        "phone": "0773456789"
     },
     {
         "customer_id": "C000003",
-        "customer_name": "Amara Silva",
-        "phone": "0774567890"
+        "customer_name": "Tharindu Silva",
+        "phone": "0754567890"
     },
     {
         "customer_id": "C000004",
-        "customer_name": "Saman Jayawardena",
+        "customer_name": "Dilini Jayawardena",
         "phone": "0765678901"
     },
     {
         "customer_id": "C000005",
-        "customer_name": "Dilini Peris",
-        "phone": "0756789012"
+        "customer_name": "Ravindu Bandara",
+        "phone": "0706789012"
+    },
+    {
+        "customer_id": "C000006",
+        "customer_name": "Ishara Madushani",
+        "phone": "0727890123"
+    },
+    {
+        "customer_id": "C000007",
+        "customer_name": "Chathura Wijesinghe",
+        "phone": "0748901234"
+    },
+    {
+        "customer_id": "C000008",
+        "customer_name": "Amali Senanayake",
+        "phone": "0789012345"
+    },
+    {
+        "customer_id": "C000009",
+        "customer_name": "Nuwan Kumara",
+        "phone": "0718901234"
+    },
+    {
+        "customer_id": "C000010",
+        "customer_name": "Sachini Peris",
+        "phone": "0778901234"
     }
 ]
