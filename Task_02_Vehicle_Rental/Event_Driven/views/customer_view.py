@@ -281,12 +281,81 @@ class CustomerView:
 
         return entry
 
+    def validate_customer_fields(
+        self,
+        customer_data,
+        exclude_customer_id=None
+    ):
+
+        customer_name = customer_data["customer_name"].strip()
+        phone = customer_data["phone"].strip()
+
+        if not customer_name or not phone:
+            messagebox.showerror(
+                "Validation Error",
+                "Customer name and phone number are required."
+            )
+            return False
+
+        customers = self.controller.get_all_customers()
+
+        for customer in customers:
+
+            existing_id = str(
+                customer.get("customer_id", "")
+            ).casefold()
+
+            if (
+                exclude_customer_id is not None
+                and existing_id == str(
+                    exclude_customer_id
+                ).casefold()
+            ):
+                continue
+
+            existing_name = str(
+                customer.get("customer_name", "")
+            ).strip().casefold()
+
+            existing_phone = str(
+                customer.get("phone", "")
+            ).strip().casefold()
+
+            if existing_name == customer_name.casefold():
+                messagebox.showerror(
+                    "Validation Error",
+                    "A customer with this name already exists."
+                )
+                return False
+
+            if existing_phone == phone.casefold():
+                messagebox.showerror(
+                    "Validation Error",
+                    "A customer with this phone number already exists."
+                )
+                return False
+
+        return True
+
     def register_customer(self):
 
         customer = {
             "customer_name": self.customer_name.get().strip(),
             "phone": self.phone.get().strip()
         }
+
+        # Validate fields before confirmation
+        if not self.validate_customer_fields(customer):
+            return
+
+        # Confirmation after successful validation
+        confirm = messagebox.askyesno(
+            "Confirm Registration",
+            "Are you sure you want to register this customer?"
+        )
+
+        if not confirm:
+            return
 
         try:
             record = self.controller.register_customer(customer)
@@ -353,6 +422,23 @@ class CustomerView:
             "customer_name": self.customer_name.get().strip(),
             "phone": self.phone.get().strip()
         }
+
+        # Validate fields before confirmation
+        if not self.validate_customer_fields(
+            customer_data,
+            exclude_customer_id=self.selected_customer_id
+        ):
+            return
+
+        # Confirmation after successful validation
+        confirm = messagebox.askyesno(
+            "Confirm Update",
+            f"Are you sure you want to update customer "
+            f"{self.selected_customer_id}?"
+        )
+
+        if not confirm:
+            return
 
         try:
             self.controller.update_customer(

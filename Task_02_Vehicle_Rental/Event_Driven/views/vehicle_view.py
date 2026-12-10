@@ -317,14 +317,79 @@ class VehicleView:
         if disabled:
             entry.configure(state="disabled")
 
+    def validate_vehicle_fields(self, vehicle, exclude_registration=None):
+
+        registration = vehicle["registration_number"]
+        model = vehicle["vehicle_model"]
+        vehicle_type = vehicle["vehicle_type"]
+        daily_rate = vehicle["daily_rate"]
+
+        if not registration or not model or not vehicle_type or not daily_rate:
+            messagebox.showerror(
+                "Validation Error",
+                "All vehicle fields are required."
+            )
+            return False
+
+        try:
+            rate = float(daily_rate)
+
+            if rate <= 0:
+                raise ValueError
+
+        except (TypeError, ValueError):
+            messagebox.showerror(
+                "Validation Error",
+                "Enter a valid daily rental price greater than zero."
+            )
+            return False
+
+        existing_vehicles = self.controller.search_vehicles(registration)
+
+        for existing_vehicle in existing_vehicles:
+
+            existing_registration = str(
+                existing_vehicle.get("registration_number", "")
+            ).strip().upper()
+
+            if existing_registration != registration.upper():
+                continue
+
+            if (
+                exclude_registration is not None
+                and existing_registration == exclude_registration.upper()
+            ):
+                continue
+
+            messagebox.showerror(
+                "Validation Error",
+                "A vehicle with this registration number already exists."
+            )
+            return False
+
+        return True
+
     def register_vehicle(self):
 
         vehicle = {
-            "registration_number": self.registration.get().strip(),
+            "registration_number": self.registration.get().strip().upper(),
             "vehicle_model": self.model.get().strip(),
             "vehicle_type": self.vehicle_type.get().strip(),
             "daily_rate": self.daily_rate.get().strip()
         }
+
+        # Validate fields before confirmation
+        if not self.validate_vehicle_fields(vehicle):
+            return
+
+        # Confirmation after successful validation
+        confirm = messagebox.askyesno(
+            "Confirm Registration",
+            "Are you sure you want to register this vehicle?"
+        )
+
+        if not confirm:
+            return
 
         try:
             created_vehicle = self.controller.register_vehicle(vehicle)
@@ -400,11 +465,43 @@ class VehicleView:
             return
 
         vehicle_data = {
-            "registration_number": self.registration.get().strip(),
+            "registration_number": self.registration.get().strip().upper(),
             "vehicle_model": self.model.get().strip(),
             "vehicle_type": self.vehicle_type.get().strip(),
             "daily_rate": self.daily_rate.get().strip()
         }
+
+        # Check whether the selected vehicle is rented
+        selected_vehicle = self.controller.get_all_vehicles()
+
+        for vehicle in selected_vehicle:
+            if (
+                vehicle.get("registration_number", "").upper()
+                == self.selected_registration.upper()
+                and vehicle.get("status") == "Rented"
+            ):
+                messagebox.showerror(
+                    "Update Error",
+                    "A rented vehicle cannot be updated."
+                )
+                return
+
+        # Validate fields before confirmation
+        if not self.validate_vehicle_fields(
+            vehicle_data,
+            exclude_registration=self.selected_registration
+        ):
+            return
+
+        # Confirmation after successful validation
+        confirm = messagebox.askyesno(
+            "Confirm Update",
+            f"Are you sure you want to update vehicle "
+            f"{self.selected_registration}?"
+        )
+
+        if not confirm:
+            return
 
         try:
             self.controller.update_vehicle(
@@ -440,6 +537,20 @@ class VehicleView:
                 "Please click a vehicle row in the inventory first."
             )
             return
+
+        # Check whether the vehicle can be deleted
+        for vehicle in self.controller.get_all_vehicles():
+
+            if (
+                vehicle.get("registration_number", "").upper()
+                == self.selected_registration.upper()
+                and vehicle.get("status") == "Rented"
+            ):
+                messagebox.showerror(
+                    "Deletion Error",
+                    "A rented vehicle cannot be deleted."
+                )
+                return
 
         confirm = messagebox.askyesno(
             "Confirm Deletion",

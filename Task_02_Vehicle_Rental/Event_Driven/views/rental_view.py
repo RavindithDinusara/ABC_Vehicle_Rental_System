@@ -398,6 +398,17 @@ class RentalView:
                 "Search and select an available vehicle first."
             )
             return
+        confirm = messagebox.askyesno(
+            "Confirm Vehicle Rent",
+            (
+                "Are you sure want to Rent ?\n\n"
+                f"Vehicle:{self.selected_vehicle.get('vehicle_model', '')}\n"
+                f"Registration:{self.selected_vehicle.get('registration_number', '')}\n"
+                f"Customer: {self.selected_customer.get('customer_name', '')}\n"
+            )
+        )
+        if not confirm:
+            return
 
         try:
 

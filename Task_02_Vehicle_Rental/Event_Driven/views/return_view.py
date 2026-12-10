@@ -373,6 +373,19 @@ class ReturnView:
 
         actual_date = self.actual_return_entry.get().strip()
 
+        confirm = messagebox.askyesno(
+            "Confirm Vehicle return",
+            (
+                "Are you sure want to return ?\n\n"
+                f"Vehicle:{self.selected_rental.get('vehicle_model', '')}\n"
+                f"Registration:{self.selected_rental.get('registration_number', '')}\n"
+                f"Customer: {self.selected_rental.get('customer_name', '')}\n"
+                f"Actual Return Date: {actual_date}\n\n"
+            )
+        )
+        if not confirm:
+            return
+        
         try:
             result = self.return_controller.process_return(
                 self.selected_rental["registration_number"],
