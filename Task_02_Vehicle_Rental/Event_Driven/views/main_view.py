@@ -92,7 +92,7 @@ class MainView(tk.Tk):
 
         tk.Label(
             self.sidebar,
-            text="ABC Vehicle Rentals\nManagement System\nVersion 2.0",
+            text="ABC Vehicle Rentals\nManagement System",
             font=("Segoe UI", 8), fg="#8092AA", bg="#17243A",
             justify="left"
         ).pack(anchor="w", padx=20, pady=16)
