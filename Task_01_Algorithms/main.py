@@ -1,25 +1,31 @@
+"""
+Provides customer and vehicle record searching using
+Linear Search, Binary Search and Hash-Based Search.
+"""
+
 from linear_search import linear_search
 from binary_search import binary_search
 from hash_search import hash_search
 
-# SAMPLE CUSTOMER DATA
+# Sample customer records.
 customers = [
-    {"customer_id": "C001","customer_name": "Kamal Perera","phone": "0771234567"},
-    {"customer_id": "C002", "customer_name": "Nimal Silva","phone": "0712345678"},
-    {"customer_id": "C003", "customer_name": "Amal Fernando","phone": "0763456789"},
-    {"customer_id": "C004","customer_name": "Saman Jayasuriya","phone": "0754567890"}
+    {"customer_id": "C001", "customer_name": "Kamal Perera", "phone": "0771234567"},
+    {"customer_id": "C002", "customer_name": "Nimal Silva", "phone": "0712345678"},
+    {"customer_id": "C003", "customer_name": "Amal Fernando", "phone": "0763456789"},
+    {"customer_id": "C004", "customer_name": "Saman Jayasuriya", "phone": "0754567890"}
 ]
-# SAMPLE VEHICLE DATA
+
+# Sample vehicle records.
 vehicles = [
-    {"registration_number": "CAB-1234","vehicle_model": "Toyota Axio","vehicle_type": "Car","status": "Available"},
-    {"registration_number": "CBB-5678","vehicle_model": "Honda Vezel","vehicle_type": "SUV","status": "Rented"},
-    {"registration_number": "CAD-9012","vehicle_model": "Suzuki Alto","vehicle_type": "Car","status": "Available"},
-    {"registration_number": "CBF-3456","vehicle_model": "Toyota Aqua","vehicle_type": "Car","status": "Available"}
+    {"registration_number": "CAB-1234", "vehicle_model": "Toyota Axio", "vehicle_type": "Car", "status": "Available"},
+    {"registration_number": "CBB-5678", "vehicle_model": "Honda Vezel", "vehicle_type": "SUV", "status": "Rented"},
+    {"registration_number": "CAD-9012", "vehicle_model": "Suzuki Alto", "vehicle_type": "Car", "status": "Available"},
+    {"registration_number": "CBF-3456", "vehicle_model": "Toyota Aqua", "vehicle_type": "Car", "status": "Available"}
 ]
 
 # DISPLAY FUNCTIONS
 def display_records(results):
-    #Display all matching records.
+    """Display all matching customer or vehicle records."""
     if not results:
         print("\nNo matching records found.")
         return
@@ -36,8 +42,9 @@ def display_records(results):
 
         print("-" * 40)
 
+
 def display_all_records():
-    #Display all customer and vehicle records.
+    """Display all customer and vehicle records."""
     print("\n========== CUSTOMER RECORDS ==========")
     display_records(customers)
     print("\n========== VEHICLE RECORDS ==========")
@@ -45,12 +52,9 @@ def display_all_records():
 
 # ALGORITHM SELECTION
 def select_algorithm():
-    #Allow users to choose a searching algorithm.
-    algorithms = {
-        "1": linear_search,
-        "2": binary_search,
-        "3": hash_search
-    }
+    """Allow users to select a searching algorithm."""
+    algorithms = {"1": linear_search,"2": binary_search,"3": hash_search}
+
     print("\nSELECT SEARCH ALGORITHM")
     print("1. Linear Search")
     print("2. Binary Search")
@@ -63,31 +67,28 @@ def select_algorithm():
         return None
     return algorithms[choice]
 
+
 # DATASET SELECTION
 def select_dataset():
-    #Allow users to choose customers or vehicles.
+    """Allow users to select customer or vehicle records."""
     print("\nSELECT DATASET")
     print("1. Customers")
     print("2. Vehicles")
 
     choice = input("Enter your choice: ").strip()
+
     if choice == "1":
-        return customers, {
-            "1": "customer_id",
-            "2": "customer_name"
-        }
+        return customers, {"1": "customer_id","2": "customer_name"}
 
     elif choice == "2":
-        return vehicles, {
-            "1": "registration_number",
-            "2": "vehicle_model"
-        }
+        return vehicles, {"1": "registration_number","2": "vehicle_model"}
+
     print("\nInvalid dataset selection.")
     return None, None
 
 # SEARCH CRITERIA
 def select_search_field(search_fields):
-    #Allow users to choose a record attribute.
+    """Allow users to select a record attribute for searching."""
 
     print("\nSELECT SEARCH CRITERIA")
 
@@ -95,6 +96,7 @@ def select_search_field(search_fields):
         print(f"{number}. {field.replace('_', ' ').title()}")
 
     choice = input("Enter your choice: ").strip()
+
     if choice not in search_fields:
         print("\nInvalid search criteria.")
         return None
@@ -102,7 +104,7 @@ def select_search_field(search_fields):
 
 # SEARCH FUNCTION
 def search_records():
-    #Execute the selected search algorithm.
+    """Execute the selected search algorithm on the chosen dataset."""
     algorithm = select_algorithm()
 
     if algorithm is None:
@@ -115,6 +117,7 @@ def search_records():
 
     if search_key is None:
         return
+
     search_value = input(f"Enter {search_key.replace('_', ' ')}: ").strip()
 
     if not search_value:
@@ -125,8 +128,7 @@ def search_records():
 
 # AVAILABLE VEHICLE SEARCH
 def search_available_vehicles():
-    #Display vehicles that are currently available.
-
+    """Display vehicles that are currently available for rental."""
     available_vehicles = [
         vehicle for vehicle in vehicles
         if str(vehicle.get("status", "")).casefold() == "available"
@@ -135,8 +137,9 @@ def search_available_vehicles():
     display_records(available_vehicles)
 
 # MAIN MENU WITH EXCEPTION HANDLING
+
 def main():
-    #Run the application with exception handling.
+    """Run the search management application."""
     try:
         while True:
             print("\n" + "=" * 50)
@@ -190,6 +193,6 @@ def main():
     finally:
         print("\nABC Vehicle Rentals application terminated.")
 
-# APPLICATION ENTRY
+# Start the application.
 if __name__ == "__main__":
     main()
