@@ -1,41 +1,35 @@
-
+# PDF Generator (ReportLab)
 from datetime import datetime
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.pagesizes import A4, portrait
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import (
-    SimpleDocTemplate,
-    Paragraph,
-    Spacer,
-    Table,
-    TableStyle
-)
+from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle)
 
 
 class IncomePDFGenerator:
-
     def __init__(self):
         pass
 
     def generate(self, report, filepath):
-
         from_date = report["from_date"]
         to_date = report["to_date"]
 
         document = SimpleDocTemplate(
             filepath,
-            pagesize=landscape(A4),
+            pagesize=portrait(A4),
             rightMargin=15 * mm,
             leftMargin=15 * mm,
             topMargin=15 * mm,
             bottomMargin=15 * mm
         )
 
-        styles = getSampleStyleSheet()
+        # Full printable width so both tables align exactly to the margins
+        content_width = portrait(A4)[0] - (15 * mm) - (15 * mm)
 
+        styles = getSampleStyleSheet()
         title_style = ParagraphStyle(
             "ReportTitle",
             parent=styles["Title"],
@@ -44,7 +38,6 @@ class IncomePDFGenerator:
             alignment=TA_CENTER,
             spaceAfter=6
         )
-
         subtitle_style = ParagraphStyle(
             "Subtitle",
             parent=styles["Normal"],
@@ -52,7 +45,6 @@ class IncomePDFGenerator:
             textColor=colors.HexColor("#64748B"),
             alignment=TA_CENTER
         )
-
         heading_style = ParagraphStyle(
             "SectionHeading",
             parent=styles["Heading2"],
@@ -65,70 +57,36 @@ class IncomePDFGenerator:
         story = []
 
         # Report heading
-        story.append(
-            Paragraph(
-                "ABC VEHICLE RENTAL MANAGEMENT SYSTEM",
-                title_style
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "INCOME REPORT",
-                heading_style
-            )
-        )
-
-        story.append(
-            Paragraph(
-                f"Reporting Period: {from_date} to {to_date}",
-                subtitle_style
-            )
-        )
-
+        story.append(Paragraph("ABC VEHICLE RENTAL MANAGEMENT SYSTEM", title_style))
+        story.append(Paragraph("INCOME REPORT", heading_style))
+        story.append(Paragraph(f"Reporting Period: {from_date} to {to_date}", subtitle_style))
         story.append(Spacer(1, 8 * mm))
 
         # Income summary
         summary_data = [
             ["INCOME SUMMARY", "AMOUNT"],
-            [
-                "Rental Income",
-                f"LKR {report['total_rental_income']:,.2f}"
-            ],
-            [
-                "Late Fee Income",
-                f"LKR {report['total_late_fee']:,.2f}"
-            ],
-            [
-                "TOTAL INCOME",
-                f"LKR {report['total_income']:,.2f}"
-            ],
-            [
-                "Completed Rentals",
-                str(report["total_transactions"])
-            ]
+            ["Rental Income", f"LKR {report['total_rental_income']:,.2f}"],
+            ["Late Fee Income", f"LKR {report['total_late_fee']:,.2f}"],
+            ["TOTAL INCOME", f"LKR {report['total_income']:,.2f}"],
+            ["Completed Rentals", str(report["total_transactions"])]
         ]
 
         summary_table = Table(
             summary_data,
-            colWidths=[90 * mm, 55 * mm]
+            colWidths=[content_width * 0.65, content_width * 0.35]
         )
 
         summary_table.setStyle(
             TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0),
-                 colors.HexColor("#17243A")),
-                ("TEXTCOLOR", (0, 0), (-1, 0),
-                 colors.white),
-                ("FONTNAME", (0, 0), (-1, 0),
-                 "Helvetica-Bold"),
-                ("BACKGROUND", (0, 3), (-1, 3),
-                 colors.HexColor("#DCEAFE")),
-                ("FONTNAME", (0, 3), (-1, 3),
-                 "Helvetica-Bold"),
-                ("GRID", (0, 0), (-1, -1),
-                 0.5, colors.HexColor("#D5DCE5")),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#17243A")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("BACKGROUND", (0, 3), (-1, 3), colors.HexColor("#DCEAFE")),
+                ("FONTNAME", (0, 3), (-1, 3), "Helvetica-Bold"),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#D5DCE5")),
+                ("ALIGN", (0, 0), (0, -1), "LEFT"),
                 ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("PADDING", (0, 0), (-1, -1), 9)
             ])
         )
@@ -137,12 +95,7 @@ class IncomePDFGenerator:
         story.append(Spacer(1, 10 * mm))
 
         # Transaction details
-        story.append(
-            Paragraph(
-                "INCOME TRANSACTION DETAILS",
-                heading_style
-            )
-        )
+        story.append(Paragraph("INCOME TRANSACTION DETAILS", heading_style))
 
         table_data = [[
             "Rental ID",
@@ -156,7 +109,6 @@ class IncomePDFGenerator:
         ]]
 
         for item in report["transactions"]:
-
             table_data.append([
                 item["rental_id"],
                 item["customer_name"],
@@ -174,58 +126,38 @@ class IncomePDFGenerator:
                 "", "", "", "", "", "", ""
             ])
 
+        # Column ratios sum to 1.00 so the grid spans the full content width
+        column_ratios = (0.10, 0.17, 0.14, 0.12, 0.12, 0.12, 0.11, 0.12)
+        col_widths = [content_width * r for r in column_ratios]
+
         transaction_table = Table(
             table_data,
-            colWidths=[
-                22 * mm,
-                34 * mm,
-                30 * mm,
-                25 * mm,
-                25 * mm,
-                27 * mm,
-                23 * mm,
-                25 * mm
-            ],
+            colWidths=col_widths,
             repeatRows=1
         )
 
         transaction_table.setStyle(
             TableStyle([
-                ("BACKGROUND", (0, 0), (-1, 0),
-                 colors.HexColor("#2864D7")),
-                ("TEXTCOLOR", (0, 0), (-1, 0),
-                 colors.white),
-                ("FONTNAME", (0, 0), (-1, 0),
-                 "Helvetica-Bold"),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2864D7")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 8),
-                ("GRID", (0, 0), (-1, -1),
-                 0.4, colors.HexColor("#D5DCE5")),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D5DCE5")),
                 ("ROWBACKGROUNDS", (0, 1), (-1, -1),
-                 [
-                     colors.white,
-                     colors.HexColor("#F4F6FA")
-                 ]),
-                ("ALIGN", (5, 1), (-1, -1), "RIGHT"),
+                 [colors.white, colors.HexColor("#F4F6FA")]),
+                # Left-align identifying columns, right-align all money columns
+                ("ALIGN", (0, 0), (4, -1), "LEFT"),
+                ("ALIGN", (5, 0), (7, -1), "RIGHT"),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("PADDING", (0, 0), (-1, -1), 6)
             ])
         )
-
         story.append(transaction_table)
         story.append(Spacer(1, 12 * mm))
 
         # Footer
-        generated_at = datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
-
-        story.append(
-            Paragraph(
-                f"Generated on: {generated_at}",
-                subtitle_style
-            )
-        )
-
+        generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        story.append(Paragraph(f"Generated on: {generated_at}", subtitle_style))
         story.append(
             Paragraph(
                 "ABC Vehicle Rental Management System | "
@@ -235,5 +167,4 @@ class IncomePDFGenerator:
         )
 
         document.build(story)
-
         return filepath

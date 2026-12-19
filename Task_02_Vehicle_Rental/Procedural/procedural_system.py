@@ -1,4 +1,4 @@
-#Procedural Programming
+#Procedural V_Reantal version
 # GLOBAL DATA
 customers = [
     {"customer_id": "C001","customer_name": "Kamal Perera","phone": "0771234567"},

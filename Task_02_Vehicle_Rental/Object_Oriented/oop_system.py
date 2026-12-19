@@ -1,3 +1,4 @@
+#OOP V_Reantal version
 class Customer:
     #Represents a vehicle rental customer.
     def __init__(self, customer_id, customer_name, phone):
