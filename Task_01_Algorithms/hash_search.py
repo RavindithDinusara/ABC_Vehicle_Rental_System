@@ -1,42 +1,56 @@
+
 """
 Hash-Based Search Algorithm
+
 Builds a dictionary-based hash table using the selected
 record attribute and retrieves all matching records.
 """
 
+
 def hash_search(data, search_key, search_value):
-    """Find all records matching the specified search value."""
+    """Return all records matching the specified search value."""
+
     # Validate the search inputs.
-    if not search_key or search_value is None:
+    if not isinstance(search_key, str) or not search_key.strip():
+        return []
+
+    if search_value is None:
         return []
 
     target = str(search_value).strip().casefold()
+
     if not target:
         return []
+
+    # Ensure that the supplied data is iterable.
+    try:
+        records = iter(data)
+    except TypeError:
+        return []
+
     hash_table = {}
 
-    try:
-        # Build the hash table using the selected attribute.
-        for record in data:
+    # Build the hash table using the selected attribute.
+    for record in records:
 
-            # Skip records that are not dictionaries.
-            if not isinstance(record, dict):
-                continue
+        # Ignore records that are not dictionaries.
+        if not isinstance(record, dict):
+            continue
 
-            key = str(record.get(search_key, "")).strip().casefold()
+        key = str(
+            record.get(search_key, "")
+        ).strip().casefold()
 
-            # Ignore records with missing or empty attributes.
-            if not key:
-                continue
+        # Ignore missing or empty attributes.
+        if not key:
+            continue
 
-            # Store records under their corresponding hash keys.
-            if key not in hash_table:
-                hash_table[key] = []
+        # Create a list for new hash keys.
+        if key not in hash_table:
+            hash_table[key] = []
 
-            hash_table[key].append(record)
+        # Store records with duplicate keys together.
+        hash_table[key].append(record)
 
-        # Retrieve all records matching the target value.
-        return hash_table.get(target, [])
-
-    except (TypeError, ValueError, AttributeError):
-        return []
+    # Retrieve all records matching the target.
+    return hash_table.get(target, [])

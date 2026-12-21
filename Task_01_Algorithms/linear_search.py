@@ -1,33 +1,34 @@
 """
 Linear Search Algorithm
 Searches records sequentially and returns all records
-that match the specified attribute and search value.
+matching the specified attribute and search value.
 """
-
 def linear_search(data, search_key, search_value):
-    """Find all records matching the specified search value."""
+    #Return all records matching the specified search value
     # Validate the search inputs.
-    if not search_key or search_value is None:
+    if not isinstance(search_key, str) or not search_key.strip():
         return []
-
+    if search_value is None:
+        return []
     target = str(search_value).strip().casefold()
-    
+
     if not target:
         return []
     results = []
-
+    # Ensure that the supplied data is iterable.
     try:
-        # Examine each record individually.
-        for record in data:
-            # Skip records that are not dictionaries.
-            if not isinstance(record, dict):
-                continue
-            current_value = str(record.get(search_key, "")).strip().casefold()
-            # Collect records with a matching, non-empty value.
-            if current_value and current_value == target:
-                results.append(record)
-
+        records = iter(data)
     except TypeError:
         return []
 
+    # Examine each record individually.
+    for record in records:
+        # Ignore records that are not dictionaries.
+        if not isinstance(record, dict):
+            continue
+        # Retrieve and normalize the selected attribute.
+        current_value = str(record.get(search_key, "")).strip().casefold()
+        # Collect every matching record.
+        if current_value and current_value == target:
+            results.append(record)
     return results
