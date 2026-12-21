@@ -1,7 +1,5 @@
-
 """
 ABC Vehicle Rentals - Search Management System
-
 Provides customer and vehicle searching using
 Linear Search, Binary Search and Hash-Based Search.
 """
@@ -10,32 +8,13 @@ from linear_search import linear_search
 from binary_search import binary_search
 from hash_search import hash_search
 
-
 # SAMPLE CUSTOMER RECORDS
 customers = [
-    {
-        "customer_id": "C001",
-        "customer_name": "Kamal Perera",
-        "phone": "0771234567"
-    },
-    {
-        "customer_id": "C002",
-        "customer_name": "Nimal Silva",
-        "phone": "0712345678"
-    },
-    {
-        "customer_id": "C003",
-        "customer_name": "Amal Fernando",
-        "phone": "0763456789"
-    },
-    {
-        "customer_id": "C004",
-        "customer_name": "Saman Jayasuriya",
-        "phone": "0754567890"
-    }
+    {"customer_id": "C001","customer_name": "Kamal Perera","phone": "0771234567"},
+    {"customer_id": "C002","customer_name": "Nimal Silva","phone": "0712345678"},
+    {"customer_id": "C003","customer_name": "Amal Fernando","phone": "0763456789"},
+    {"customer_id": "C004","customer_name": "Saman Jayasuriya","phone": "0754567890"}
 ]
-
-
 # SAMPLE VEHICLE RECORDS
 vehicles = [
     {
@@ -64,11 +43,9 @@ vehicles = [
     }
 ]
 
-
 # DISPLAY FUNCTIONS
-
 def display_records(results):
-    """Display all matching customer or vehicle records."""
+    #Display all matching customer or vehicle records
 
     if not results:
         print("\nNo matching records found.")
@@ -89,7 +66,7 @@ def display_records(results):
 
 
 def display_all_records():
-    """Display all customer and vehicle records."""
+    #Display all customer and vehicle records
 
     print("\n========== CUSTOMER RECORDS ==========")
     display_records(customers)
@@ -101,13 +78,8 @@ def display_all_records():
 # ALGORITHM SELECTION
 
 def select_algorithm():
-    """Allow users to select a searching algorithm."""
-
-    algorithms = {
-        "1": linear_search,
-        "2": binary_search,
-        "3": hash_search
-    }
+    #Allow users to select a searching algorithm
+    algorithms = {"1": linear_search,"2": binary_search,"3": hash_search}
 
     print("\nSELECT SEARCH ALGORITHM")
     print("1. Linear Search")
@@ -122,11 +94,9 @@ def select_algorithm():
 
     return algorithms[choice]
 
-
 # DATASET SELECTION
-
 def select_dataset():
-    """Allow users to select customer or vehicle records."""
+    #Allow users to select customer or vehicle records
 
     print("\nSELECT DATASET")
     print("1. Customers")
@@ -135,16 +105,10 @@ def select_dataset():
     choice = input("Enter your choice: ").strip()
 
     if choice == "1":
-        return customers, {
-            "1": "customer_id",
-            "2": "customer_name"
-        }
+        return customers, {"1": "customer_id","2": "customer_name"}
 
     elif choice == "2":
-        return vehicles, {
-            "1": "registration_number",
-            "2": "vehicle_model"
-        }
+        return vehicles, {"1": "registration_number","2": "vehicle_model"}
 
     print("\nInvalid dataset selection.")
     return None, None
@@ -153,7 +117,7 @@ def select_dataset():
 # SEARCH CRITERIA
 
 def select_search_field(search_fields):
-    """Allow users to select a record attribute."""
+    #Allow users to select a record attribute
 
     print("\nSELECT SEARCH CRITERIA")
 
@@ -168,11 +132,9 @@ def select_search_field(search_fields):
 
     return search_fields[choice]
 
-
 # SEARCH FUNCTION
-
 def search_records():
-    """Execute the selected algorithm on the chosen dataset."""
+    #Execute the selected algorithm on the chosen dataset
 
     algorithm = select_algorithm()
 
@@ -189,45 +151,32 @@ def search_records():
     if search_key is None:
         return
 
-    search_value = input(
-        f"Enter {search_key.replace('_', ' ')}: "
-    ).strip()
+    search_value = input( f"Enter {search_key.replace('_', ' ')}: ").strip()
 
     if not search_value:
         print("\nSearch value cannot be empty.")
         return
 
-    results = algorithm(
-        dataset,
-        search_key,
-        search_value
-    )
-
+    results = algorithm(dataset,search_key,search_value)
     display_records(results)
 
 
 # AVAILABLE VEHICLE SEARCH
 
 def search_available_vehicles():
-    """Display vehicles currently available for rental."""
+    #Display vehicles currently available for rental
 
     available_vehicles = [
         vehicle
         for vehicle in vehicles
-        if str(
-            vehicle.get("status", "")
-        ).strip().casefold() == "available"
+        if str(vehicle.get("status", "")).strip().casefold() == "available"
     ]
-
     print("\nAVAILABLE VEHICLES")
     display_records(available_vehicles)
 
-
 # MAIN MENU
-
 def main():
-    """Run the ABC Vehicle Rentals search application."""
-
+    #Run the ABC Vehicle Rentals search application
     print("\nABC VEHICLE RENTALS")
     print("SEARCH MANAGEMENT SYSTEM")
 
@@ -242,9 +191,7 @@ def main():
             print("=" * 50)
 
             try:
-                choice = input(
-                    "\nEnter your choice: "
-                ).strip()
+                choice = input("\nEnter your choice: ").strip()
 
             except EOFError:
                 print("\nInput stream closed.")
@@ -275,7 +222,6 @@ def main():
 
     finally:
         print("\nABC Vehicle Rentals application terminated.")
-
 
 # Execute the application.
 if __name__ == "__main__":
