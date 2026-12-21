@@ -1,11 +1,12 @@
 """
 Provides customer and vehicle record searching using
 Linear Search, Binary Search and Hash-Based Search.
+Also supports Add, Update and Delete operations.
 """
 
-from linear_search import linear_search
-from binary_search import binary_search
-from hash_search import hash_search
+from linear_search import linear_search, add_record as linear_add_record, update_record as linear_update_record, delete_record as linear_delete_record
+from binary_search import binary_search, add_record as binary_add_record, update_record as binary_update_record, delete_record as binary_delete_record
+from hash_search import hash_search, add_record as hash_add_record, update_record as hash_update_record, delete_record as hash_delete_record
 
 # Sample customer records.
 customers = [
@@ -53,7 +54,29 @@ def display_all_records():
 # ALGORITHM SELECTION
 def select_algorithm():
     """Allow users to select a searching algorithm."""
-    algorithms = {"1": linear_search,"2": binary_search,"3": hash_search}
+    algorithms = {
+        "1": {
+            "name": "Linear Search",
+            "search": linear_search,
+            "add": linear_add_record,
+            "update": linear_update_record,
+            "delete": linear_delete_record
+        },
+        "2": {
+            "name": "Binary Search",
+            "search": binary_search,
+            "add": binary_add_record,
+            "update": binary_update_record,
+            "delete": binary_delete_record
+        },
+        "3": {
+            "name": "Hash-Based Search",
+            "search": hash_search,
+            "add": hash_add_record,
+            "update": hash_update_record,
+            "delete": hash_delete_record
+        }
+    }
 
     print("\nSELECT SEARCH ALGORITHM")
     print("1. Linear Search")
@@ -78,10 +101,10 @@ def select_dataset():
     choice = input("Enter your choice: ").strip()
 
     if choice == "1":
-        return customers, {"1": "customer_id","2": "customer_name"}
+        return customers, {"1": "customer_id", "2": "customer_name"}
 
     elif choice == "2":
-        return vehicles, {"1": "registration_number","2": "vehicle_model"}
+        return vehicles, {"1": "registration_number", "2": "vehicle_model"}
 
     print("\nInvalid dataset selection.")
     return None, None
@@ -105,9 +128,9 @@ def select_search_field(search_fields):
 # SEARCH FUNCTION
 def search_records():
     """Execute the selected search algorithm on the chosen dataset."""
-    algorithm = select_algorithm()
+    algorithm_info = select_algorithm()
 
-    if algorithm is None:
+    if algorithm_info is None:
         return
     dataset, search_fields = select_dataset()
 
@@ -123,7 +146,7 @@ def search_records():
     if not search_value:
         print("\nSearch value cannot be empty.")
         return
-    results = algorithm(dataset, search_key, search_value)
+    results = algorithm_info["search"](dataset, search_key, search_value)
     display_records(results)
 
 # AVAILABLE VEHICLE SEARCH
@@ -135,6 +158,142 @@ def search_available_vehicles():
     ]
     print("\nAVAILABLE VEHICLES")
     display_records(available_vehicles)
+
+# ADD RECORD
+def add_record_ui():
+    """Add a new customer or vehicle record."""
+    algorithm_info = select_algorithm()
+    if algorithm_info is None:
+        return
+
+    print("\nSELECT DATASET TO ADD RECORD")
+    print("1. Customers")
+    print("2. Vehicles")
+
+    choice = input("Enter your choice: ").strip()
+
+    if choice == "1":
+        dataset = customers
+        record = {
+            "customer_id": input("Enter Customer ID: ").strip(),
+            "customer_name": input("Enter Customer Name: ").strip(),
+            "phone": input("Enter Phone: ").strip()
+        }
+    elif choice == "2":
+        dataset = vehicles
+        record = {
+            "registration_number": input("Enter Registration Number: ").strip(),
+            "vehicle_model": input("Enter Vehicle Model: ").strip(),
+            "vehicle_type": input("Enter Vehicle Type: ").strip(),
+            "status": input("Enter Status: ").strip()
+        }
+    else:
+        print("\nInvalid dataset selection.")
+        return
+
+    if not all(record.values()):
+        print("\nAll fields are required. Record was not added.")
+        return
+
+    if algorithm_info["add"](dataset, record):
+        print("\nRecord added successfully.")
+        display_records([record])
+    else:
+        print("\nFailed to add record.")
+
+# UPDATE RECORD
+def update_record_ui():
+    """Update existing customer or vehicle records."""
+    algorithm_info = select_algorithm()
+    if algorithm_info is None:
+        return
+
+    dataset, search_fields = select_dataset()
+    if dataset is None:
+        return
+
+    search_key = select_search_field(search_fields)
+    if search_key is None:
+        return
+
+    search_value = input(f"Enter {search_key.replace('_', ' ')}: ").strip()
+    if not search_value:
+        print("\nSearch value cannot be empty.")
+        return
+
+    matching = algorithm_info["search"](dataset, search_key, search_value)
+    if not matching:
+        print("\nNo matching records found.")
+        return
+
+    print(f"\nFound {len(matching)} matching record(s):")
+    display_records(matching)
+
+    if dataset is customers:
+        fields_to_update = ["customer_id", "customer_name", "phone"]
+    else:
+        fields_to_update = ["registration_number", "vehicle_model", "vehicle_type", "status"]
+
+    updated_fields = {}
+    print("\nEnter new values (leave blank to keep the current value):")
+
+    for field in fields_to_update:
+        new_value = input(f"New {field.replace('_', ' ').title()}: ").strip()
+        if new_value:
+            updated_fields[field] = new_value
+
+    if not updated_fields:
+        print("\nNo changes specified. Update cancelled.")
+        return
+
+    count = algorithm_info["update"](dataset, search_key, search_value, updated_fields)
+
+    if count > 0:
+        print(f"\n{count} record(s) updated successfully.")
+        updated_records = algorithm_info["search"](dataset, search_key, search_value)
+        display_records(updated_records)
+    else:
+        print("\nFailed to update records.")
+
+# DELETE RECORD
+def delete_record_ui():
+    """Delete customer or vehicle records."""
+    algorithm_info = select_algorithm()
+    if algorithm_info is None:
+        return
+
+    dataset, search_fields = select_dataset()
+    if dataset is None:
+        return
+
+    search_key = select_search_field(search_fields)
+    if search_key is None:
+        return
+
+    search_value = input(f"Enter {search_key.replace('_', ' ')}: ").strip()
+    if not search_value:
+        print("\nSearch value cannot be empty.")
+        return
+
+    matching = algorithm_info["search"](dataset, search_key, search_value)
+    if not matching:
+        print("\nNo matching records found.")
+        return
+
+    print(f"\nFound {len(matching)} matching record(s):")
+    display_records(matching)
+
+    confirm = input(f"\nDelete {len(matching)} record(s)? (yes/no): ").strip().lower()
+    if confirm != "yes":
+        print("\nDeletion cancelled.")
+        return
+
+    count = algorithm_info["delete"](dataset, search_key, search_value)
+
+    if count > 0:
+        print(f"\n{count} record(s) deleted successfully.")
+    else:
+        print("\nFailed to delete records.")
 
 # MAIN MENU WITH EXCEPTION HANDLING
 
@@ -150,7 +309,10 @@ def main():
             print("1. Search Customer or Vehicle")
             print("2. Display All Records")
             print("3. View Available Vehicles")
-            print("4. Exit")
+            print("4. Add Record")
+            print("5. Update Record")
+            print("6. Delete Record")
+            print("7. Exit")
 
             try:
                 choice = input("\nEnter your choice: ").strip()
@@ -170,6 +332,15 @@ def main():
                     search_available_vehicles()
 
                 elif choice == "4":
+                    add_record_ui()
+
+                elif choice == "5":
+                    update_record_ui()
+
+                elif choice == "6":
+                    delete_record_ui()
+
+                elif choice == "7":
                     print("\nThank you for using ABC Vehicle Rentals.")
                     print("Application closed successfully.")
                     break
