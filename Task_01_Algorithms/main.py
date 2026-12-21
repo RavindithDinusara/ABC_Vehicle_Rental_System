@@ -2,18 +2,26 @@
 Provides customer and vehicle record searching using
 Linear Search, Binary Search and Hash-Based Search.
 Also supports Add, Update and Delete operations.
+
+Search algorithms are used to find records for:
+  - Search  (menu 1)
+  - Update  (menu 5)  → user picks algorithm to find matches
+  - Delete  (menu 6)  → user picks algorithm to find matches
+
+Add (menu 4) does not need a search because it just appends.
 """
 
-from linear_search import linear_search, add_record as linear_add_record, update_record as linear_update_record, delete_record as linear_delete_record
-from binary_search import binary_search, add_record as binary_add_record, update_record as binary_update_record, delete_record as binary_delete_record
-from hash_search import hash_search, add_record as hash_add_record, update_record as hash_update_record, delete_record as hash_delete_record
+from linear_search import linear_search, sort_records
+from binary_search import binary_search
+from hash_search import hash_search
+
 
 # Sample customer records.
 customers = [
     {"customer_id": "C001", "customer_name": "Kamal Perera", "phone": "0771234567"},
     {"customer_id": "C002", "customer_name": "Nimal Silva", "phone": "0712345678"},
     {"customer_id": "C003", "customer_name": "Amal Fernando", "phone": "0763456789"},
-    {"customer_id": "C004", "customer_name": "Saman Jayasuriya", "phone": "0754567890"}
+    {"customer_id": "C004", "customer_name": "Saman Jayasuriya", "phone": "0754567890"},
 ]
 
 # Sample vehicle records.
@@ -21,10 +29,63 @@ vehicles = [
     {"registration_number": "CAB-1234", "vehicle_model": "Toyota Axio", "vehicle_type": "Car", "status": "Available"},
     {"registration_number": "CBB-5678", "vehicle_model": "Honda Vezel", "vehicle_type": "SUV", "status": "Rented"},
     {"registration_number": "CAD-9012", "vehicle_model": "Suzuki Alto", "vehicle_type": "Car", "status": "Available"},
-    {"registration_number": "CBF-3456", "vehicle_model": "Toyota Aqua", "vehicle_type": "Car", "status": "Available"}
+    {"registration_number": "CBF-3456", "vehicle_model": "Toyota Aqua", "vehicle_type": "Car", "status": "Available"},
 ]
 
-# DISPLAY FUNCTIONS
+
+# ---------- CRUD OPERATIONS (independent of the search algorithm) ----------
+
+def add_record(data, record, sort_key=None):
+    """Add a new record and keep the dataset sorted."""
+    if not isinstance(record, dict) or not record:
+        return False
+    if not isinstance(data, list):
+        return False
+
+    try:
+        if sort_key is None:
+            sort_key = next(iter(record))
+        data.append(record)
+        data[:] = sort_records(data, sort_key)
+        return True
+    except (TypeError, AttributeError, StopIteration):
+        return False
+
+
+def update_matching_records(data, matching, updated_fields, search_key):
+    """Update the given matching records and re-sort the dataset."""
+    if not matching or not updated_fields:
+        return 0
+    try:
+        for record in matching:
+            record.update(updated_fields)
+        data[:] = sort_records(data, search_key)
+        return len(matching)
+    except (TypeError, AttributeError):
+        return 0
+
+
+def delete_matching_records(data, matching, search_key):
+    """Delete the given matching records and re-sort the dataset."""
+    if not matching:
+        return 0
+    try:
+        removed = 0
+        kept = []
+        for record in data:
+            if record in matching:
+                removed += 1
+            else:
+                kept.append(record)
+        data[:] = kept
+        data[:] = sort_records(data, search_key)
+        return removed
+    except (TypeError, AttributeError):
+        return 0
+
+
+# ---------- DISPLAY FUNCTIONS ----------
+
 def display_records(results):
     """Display all matching customer or vehicle records."""
     if not results:
@@ -37,45 +98,27 @@ def display_records(results):
 
     for number, record in enumerate(results, start=1):
         print(f"\nRecord {number}")
-
         for key, value in record.items():
             print(f"{key.replace('_', ' ').title()}: {value}")
-
         print("-" * 40)
 
 
 def display_all_records():
-    """Display all customer and vehicle records."""
+    """Display all customer and vehicle records in sorted order."""
     print("\n========== CUSTOMER RECORDS ==========")
-    display_records(customers)
+    display_records(sort_records(customers, "customer_id"))
     print("\n========== VEHICLE RECORDS ==========")
-    display_records(vehicles)
+    display_records(sort_records(vehicles, "registration_number"))
 
-# ALGORITHM SELECTION
+
+# ---------- ALGORITHM SELECTION ----------
+
 def select_algorithm():
     """Allow users to select a searching algorithm."""
     algorithms = {
-        "1": {
-            "name": "Linear Search",
-            "search": linear_search,
-            "add": linear_add_record,
-            "update": linear_update_record,
-            "delete": linear_delete_record
-        },
-        "2": {
-            "name": "Binary Search",
-            "search": binary_search,
-            "add": binary_add_record,
-            "update": binary_update_record,
-            "delete": binary_delete_record
-        },
-        "3": {
-            "name": "Hash-Based Search",
-            "search": hash_search,
-            "add": hash_add_record,
-            "update": hash_update_record,
-            "delete": hash_delete_record
-        }
+        "1": {"name": "Linear Search", "search": linear_search},
+        "2": {"name": "Binary Search", "search": binary_search},
+        "3": {"name": "Hash-Based Search", "search": hash_search},
     }
 
     print("\nSELECT SEARCH ALGORITHM")
@@ -91,7 +134,8 @@ def select_algorithm():
     return algorithms[choice]
 
 
-# DATASET SELECTION
+# ---------- DATASET SELECTION ----------
+
 def select_dataset():
     """Allow users to select customer or vehicle records."""
     print("\nSELECT DATASET")
@@ -102,19 +146,18 @@ def select_dataset():
 
     if choice == "1":
         return customers, {"1": "customer_id", "2": "customer_name"}
-
     elif choice == "2":
         return vehicles, {"1": "registration_number", "2": "vehicle_model"}
 
     print("\nInvalid dataset selection.")
     return None, None
 
-# SEARCH CRITERIA
+
+# ---------- SEARCH CRITERIA ----------
+
 def select_search_field(search_fields):
     """Allow users to select a record attribute for searching."""
-
     print("\nSELECT SEARCH CRITERIA")
-
     for number, field in search_fields.items():
         print(f"{number}. {field.replace('_', ' ').title()}")
 
@@ -125,47 +168,49 @@ def select_search_field(search_fields):
         return None
     return search_fields[choice]
 
-# SEARCH FUNCTION
+
+# ---------- SEARCH FUNCTION ----------
+
 def search_records():
     """Execute the selected search algorithm on the chosen dataset."""
     algorithm_info = select_algorithm()
-
     if algorithm_info is None:
         return
-    dataset, search_fields = select_dataset()
 
+    dataset, search_fields = select_dataset()
     if dataset is None:
         return
-    search_key = select_search_field(search_fields)
 
+    search_key = select_search_field(search_fields)
     if search_key is None:
         return
 
     search_value = input(f"Enter {search_key.replace('_', ' ')}: ").strip()
-
     if not search_value:
         print("\nSearch value cannot be empty.")
         return
+
     results = algorithm_info["search"](dataset, search_key, search_value)
     display_records(results)
 
-# AVAILABLE VEHICLE SEARCH
+
+# ---------- AVAILABLE VEHICLE SEARCH ----------
+
 def search_available_vehicles():
     """Display vehicles that are currently available for rental."""
-    available_vehicles = [
-        vehicle for vehicle in vehicles
-        if str(vehicle.get("status", "")).casefold() == "available"
-    ]
+    available_vehicles = []
+    for vehicle in vehicles:
+        if str(vehicle.get("status", "")).casefold() == "available":
+            available_vehicles.append(vehicle)
+    available_vehicles = sort_records(available_vehicles, "registration_number")
     print("\nAVAILABLE VEHICLES")
     display_records(available_vehicles)
 
-# ADD RECORD
+
+# ---------- ADD RECORD UI (no algorithm needed) ----------
+
 def add_record_ui():
     """Add a new customer or vehicle record."""
-    algorithm_info = select_algorithm()
-    if algorithm_info is None:
-        return
-
     print("\nSELECT DATASET TO ADD RECORD")
     print("1. Customers")
     print("2. Vehicles")
@@ -177,7 +222,7 @@ def add_record_ui():
         record = {
             "customer_id": input("Enter Customer ID: ").strip(),
             "customer_name": input("Enter Customer Name: ").strip(),
-            "phone": input("Enter Phone: ").strip()
+            "phone": input("Enter Phone: ").strip(),
         }
     elif choice == "2":
         dataset = vehicles
@@ -185,25 +230,28 @@ def add_record_ui():
             "registration_number": input("Enter Registration Number: ").strip(),
             "vehicle_model": input("Enter Vehicle Model: ").strip(),
             "vehicle_type": input("Enter Vehicle Type: ").strip(),
-            "status": input("Enter Status: ").strip()
+            "status": input("Enter Status: ").strip(),
         }
     else:
         print("\nInvalid dataset selection.")
         return
 
-    if not all(record.values()):
-        print("\nAll fields are required. Record was not added.")
-        return
+    for value in record.values():
+        if not value:
+            print("\nAll fields are required. Record was not added.")
+            return
 
-    if algorithm_info["add"](dataset, record):
+    if add_record(dataset, record):
         print("\nRecord added successfully.")
         display_records([record])
     else:
         print("\nFailed to add record.")
 
-# UPDATE RECORD
+
+# ---------- UPDATE RECORD UI (asks for search algorithm) ----------
+
 def update_record_ui():
-    """Update existing customer or vehicle records."""
+    """Update existing records — user picks the search algorithm to find them."""
     algorithm_info = select_algorithm()
     if algorithm_info is None:
         return
@@ -221,6 +269,7 @@ def update_record_ui():
         print("\nSearch value cannot be empty.")
         return
 
+    # Find matches using the user-selected search algorithm.
     matching = algorithm_info["search"](dataset, search_key, search_value)
     if not matching:
         print("\nNo matching records found.")
@@ -246,18 +295,20 @@ def update_record_ui():
         print("\nNo changes specified. Update cancelled.")
         return
 
-    count = algorithm_info["update"](dataset, search_key, search_value, updated_fields)
+    count = update_matching_records(dataset, matching, updated_fields, search_key)
 
     if count > 0:
         print(f"\n{count} record(s) updated successfully.")
-        updated_records = algorithm_info["search"](dataset, search_key, search_value)
-        display_records(updated_records)
+        # The same dicts were modified in place — display them directly.
+        display_records(matching)
     else:
         print("\nFailed to update records.")
 
-# DELETE RECORD
+
+# ---------- DELETE RECORD UI (asks for search algorithm) ----------
+
 def delete_record_ui():
-    """Delete customer or vehicle records."""
+    """Delete records — user picks the search algorithm to find them."""
     algorithm_info = select_algorithm()
     if algorithm_info is None:
         return
@@ -275,6 +326,7 @@ def delete_record_ui():
         print("\nSearch value cannot be empty.")
         return
 
+    # Find matches using the user-selected search algorithm.
     matching = algorithm_info["search"](dataset, search_key, search_value)
     if not matching:
         print("\nNo matching records found.")
@@ -288,14 +340,15 @@ def delete_record_ui():
         print("\nDeletion cancelled.")
         return
 
-    count = algorithm_info["delete"](dataset, search_key, search_value)
+    count = delete_matching_records(dataset, matching, search_key)
 
     if count > 0:
         print(f"\n{count} record(s) deleted successfully.")
     else:
         print("\nFailed to delete records.")
 
-# MAIN MENU WITH EXCEPTION HANDLING
+
+# ---------- MAIN MENU ----------
 
 def main():
     """Run the search management application."""
@@ -316,7 +369,6 @@ def main():
 
             try:
                 choice = input("\nEnter your choice: ").strip()
-
             except EOFError:
                 print("\nInput stream closed. Exiting application.")
                 break
@@ -324,27 +376,20 @@ def main():
             try:
                 if choice == "1":
                     search_records()
-
                 elif choice == "2":
                     display_all_records()
-
                 elif choice == "3":
                     search_available_vehicles()
-
                 elif choice == "4":
                     add_record_ui()
-
                 elif choice == "5":
                     update_record_ui()
-
                 elif choice == "6":
                     delete_record_ui()
-
                 elif choice == "7":
                     print("\nThank you for using ABC Vehicle Rentals.")
                     print("Application closed successfully.")
                     break
-
                 else:
                     print("\nInvalid menu option. Please try again.")
 
@@ -364,6 +409,6 @@ def main():
     finally:
         print("\nABC Vehicle Rentals application terminated.")
 
-# Start the application.
+
 if __name__ == "__main__":
     main()

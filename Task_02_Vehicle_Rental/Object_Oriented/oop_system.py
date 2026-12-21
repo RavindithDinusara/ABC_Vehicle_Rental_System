@@ -1,19 +1,19 @@
-#OOP V_Reantal version
-import re
+# OOP V_Rental version — simplified using fundamentals only
+
 
 class Customer:
-    #Represents a vehicle rental customer.
+    # Represents a vehicle rental customer.
     def __init__(self, customer_id, customer_name, phone):
         # Store the customer's personal and identification details.
         self.customer_id = customer_id
         self.customer_name = customer_name
         self.phone = phone
 
+
 class Vehicle:
-    #Represents a vehicle available for rental.
+    # Represents a vehicle available for rental.
     def __init__(self, registration_number, vehicle_model,
                  vehicle_type, status="Available", rented_by=None):
-
         # Initialise the vehicle's details and current rental status.
         self.registration_number = registration_number
         self.vehicle_model = vehicle_model
@@ -33,13 +33,10 @@ class Vehicle:
         self.status = "Available"
         self.rented_by = None
 
+
 class VehicleRentalSystem:
-    #Manages customers, vehicles and rental operations using OOP.
+    # Manages customers, vehicles and rental operations using OOP.
     VALID_VEHICLE_TYPES = ("Car", "SUV", "Van", "Motorcycle", "Truck")
-    CUSTOMER_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9]{2,9}$")
-    NAME_PATTERN = re.compile(r"^[A-Za-z\s.'-]+$")
-    MODEL_PATTERN = re.compile(r"^[A-Za-z0-9\s\-]+$")
-    REGISTRATION_PATTERN = re.compile(r"^[A-Z]{2,4}-\d{3,5}$")
 
     def __init__(self):
         # Create an initial collection of customer objects.
@@ -51,24 +48,24 @@ class VehicleRentalSystem:
         self.vehicles = [
             Vehicle("CAB-1234", "Toyota Axio", "Car"),
             Vehicle("CBB-5678", "Honda Vezel", "SUV"),
-            Vehicle("CAD-9012", "Suzuki Alto", "Car","Rented", "C002")
+            Vehicle("CAD-9012", "Suzuki Alto", "Car", "Rented", "C002")
         ]
 
     # ---------- HELPERS ----------
     @staticmethod
     def confirm(message):
-        #Ask the user for a yes/no confirmation.
+        # Ask the user for a yes/no confirmation.
         while True:
             answer = input(f"{message} (y/n): ").strip().lower()
-            if answer in ("y", "yes"):
+            if answer == "y" or answer == "yes":
                 return True
-            if answer in ("n", "no"):
+            if answer == "n" or answer == "no":
                 return False
             print("Please enter 'y' or 'n'.")
 
     @staticmethod
     def canonical_vehicle_type(value):
-        #Return the canonical vehicle type, or None if invalid.
+        # Return the canonical vehicle type, or None if invalid.
         for t in VehicleRentalSystem.VALID_VEHICLE_TYPES:
             if t.lower() == value.lower():
                 return t
@@ -78,26 +75,29 @@ class VehicleRentalSystem:
     def validate_customer_id(customer_id):
         if not customer_id:
             raise ValueError("Customer ID cannot be empty.")
-        if not VehicleRentalSystem.CUSTOMER_ID_PATTERN.match(customer_id):
-            raise ValueError(
-                "Customer ID must start with a letter and be 3-10 alphanumeric characters (e.g., C001)."
-            )
+        if len(customer_id) < 3 or len(customer_id) > 10:
+            raise ValueError("Customer ID must be 3-10 characters long.")
+        if not customer_id[0].isalpha():
+            raise ValueError("Customer ID must start with a letter.")
+        if not customer_id.isalnum():
+            raise ValueError("Customer ID can only contain letters and digits.")
 
     @staticmethod
     def validate_name(name, label="Name"):
         if not name:
             raise ValueError(f"{label} cannot be empty.")
-        if not VehicleRentalSystem.NAME_PATTERN.match(name):
-            raise ValueError(
-                f"{label} can only contain letters, spaces, periods, apostrophes, and hyphens."
-            )
         if len(name) < 2 or len(name) > 50:
             raise ValueError(f"{label} must be between 2 and 50 characters.")
+        for ch in name:
+            if not (ch.isalpha() or ch == " " or ch == "." or ch == "'" or ch == "-"):
+                raise ValueError(f"{label} contains an invalid character: {ch}")
 
     @staticmethod
     def validate_phone(phone):
-        if not phone.isdigit() or len(phone) != 10:
+        if len(phone) != 10:
             raise ValueError("Phone number must contain exactly 10 digits.")
+        if not phone.isdigit():
+            raise ValueError("Phone number must contain digits only.")
         if not phone.startswith("0"):
             raise ValueError("Phone number must start with 0.")
 
@@ -105,39 +105,47 @@ class VehicleRentalSystem:
     def validate_registration(registration):
         if not registration:
             raise ValueError("Vehicle registration cannot be empty.")
-        if not VehicleRentalSystem.REGISTRATION_PATTERN.match(registration):
-            raise ValueError(
-                "Registration must be 2-4 letters, a hyphen, and 3-5 digits (e.g., CAB-1234)."
-            )
+        parts = registration.split("-")
+        if len(parts) != 2:
+            raise ValueError("Registration must have the format AAA-1234.")
+        prefix = parts[0]
+        digits = parts[1]
+        if len(prefix) < 2 or len(prefix) > 4:
+            raise ValueError("Registration prefix must be 2-4 letters.")
+        if not prefix.isalpha():
+            raise ValueError("Registration prefix must contain letters only.")
+        if len(digits) < 3 or len(digits) > 5:
+            raise ValueError("Registration suffix must be 3-5 digits.")
+        if not digits.isdigit():
+            raise ValueError("Registration suffix must contain digits only.")
 
     @staticmethod
     def validate_model(model):
         if not model:
             raise ValueError("Vehicle model cannot be empty.")
-        if not VehicleRentalSystem.MODEL_PATTERN.match(model):
-            raise ValueError(
-                "Vehicle model can only contain letters, numbers, spaces, and hyphens."
-            )
         if len(model) < 2 or len(model) > 50:
             raise ValueError("Vehicle model must be between 2 and 50 characters.")
+        for ch in model:
+            if not (ch.isalnum() or ch == " " or ch == "-"):
+                raise ValueError(f"Vehicle model contains an invalid character: {ch}")
 
     # ---------- LOOKUPS ----------
     def find_customer(self, customer_id):
         # Search for a customer using a case-insensitive ID comparison.
         for customer in self.customers:
-            if customer.customer_id.casefold() == customer_id.casefold():
+            if customer.customer_id.lower() == customer_id.lower():
                 return customer
         return None
 
     def find_vehicle(self, registration_number):
         for vehicle in self.vehicles:
-            if vehicle.registration_number.casefold() == registration_number.casefold():
+            if vehicle.registration_number.lower() == registration_number.lower():
                 return vehicle
         return None
 
     # ---------- CUSTOMER CRUD ----------
     def register_customer(self):
-        #Collect, validate and register a new customer.
+        # Collect, validate and register a new customer.
         try:
             customer_id = input("Enter customer ID: ").strip().upper()
             customer_name = input("Enter customer name: ").strip()
@@ -147,7 +155,7 @@ class VehicleRentalSystem:
             self.validate_name(customer_name, "Customer name")
             self.validate_phone(phone)
 
-            if self.find_customer(customer_id):
+            if self.find_customer(customer_id) is not None:
                 raise ValueError("Customer ID already exists.")
 
             if not self.confirm(
@@ -163,7 +171,7 @@ class VehicleRentalSystem:
             print(f"Registration error: {error}")
 
     def update_customer(self):
-        #Update an existing customer's name and/or phone.
+        # Update an existing customer's name and/or phone.
         try:
             customer_id = input("Enter customer ID to update: ").strip().upper()
             customer = self.find_customer(customer_id)
@@ -197,7 +205,7 @@ class VehicleRentalSystem:
             print(f"Update error: {error}")
 
     def delete_customer(self):
-        #Delete a customer if they have no active rentals.
+        # Delete a customer if they have no active rentals.
         try:
             customer_id = input("Enter customer ID to delete: ").strip().upper()
             customer = self.find_customer(customer_id)
@@ -205,8 +213,9 @@ class VehicleRentalSystem:
                 raise ValueError("Customer does not exist.")
 
             for vehicle in self.vehicles:
-                if vehicle.rented_by and vehicle.rented_by.casefold() == customer.customer_id.casefold():
-                    raise ValueError("Cannot delete customer with rented vehicles.")
+                if vehicle.rented_by is not None:
+                    if vehicle.rented_by.lower() == customer.customer_id.lower():
+                        raise ValueError("Cannot delete customer with rented vehicles.")
 
             if not self.confirm(
                 f"Permanently delete customer '{customer.customer_name}' "
@@ -222,25 +231,22 @@ class VehicleRentalSystem:
 
     # ---------- VEHICLE CRUD ----------
     def register_vehicle(self):
-        #Collect, validate and register a new vehicle.
+        # Collect, validate and register a new vehicle.
         try:
             registration = input("Enter vehicle registration no: ").strip().upper()
             model = input("Enter vehicle model: ").strip()
-            vehicle_type_input = input(
-                f"Enter vehicle type {VehicleRentalSystem.VALID_VEHICLE_TYPES}: "
-            ).strip()
+
+            types_text = ", ".join(VehicleRentalSystem.VALID_VEHICLE_TYPES)
+            vehicle_type_input = input(f"Enter vehicle type ({types_text}): ").strip()
 
             self.validate_registration(registration)
             self.validate_model(model)
 
             vehicle_type = self.canonical_vehicle_type(vehicle_type_input)
             if vehicle_type is None:
-                raise ValueError(
-                    f"Vehicle type must be one of: "
-                    f"{', '.join(VehicleRentalSystem.VALID_VEHICLE_TYPES)}."
-                )
+                raise ValueError(f"Vehicle type must be one of: {types_text}.")
 
-            if self.find_vehicle(registration):
+            if self.find_vehicle(registration) is not None:
                 raise ValueError("Vehicle registration already exists.")
 
             if not self.confirm(
@@ -256,7 +262,7 @@ class VehicleRentalSystem:
             print(f"Registration error: {error}")
 
     def update_vehicle(self):
-        #Update an existing vehicle's model and/or type.
+        # Update an existing vehicle's model and/or type.
         try:
             registration = input("Enter vehicle registration to update: ").strip().upper()
             vehicle = self.find_vehicle(registration)
@@ -278,10 +284,8 @@ class VehicleRentalSystem:
             if new_type_input:
                 new_type = self.canonical_vehicle_type(new_type_input)
                 if new_type is None:
-                    raise ValueError(
-                        f"Vehicle type must be one of: "
-                        f"{', '.join(VehicleRentalSystem.VALID_VEHICLE_TYPES)}."
-                    )
+                    types_text = ", ".join(VehicleRentalSystem.VALID_VEHICLE_TYPES)
+                    raise ValueError(f"Vehicle type must be one of: {types_text}.")
 
             if not self.confirm(f"Update vehicle {vehicle.registration_number}?"):
                 print("Update cancelled.")
@@ -296,7 +300,7 @@ class VehicleRentalSystem:
             print(f"Update error: {error}")
 
     def delete_vehicle(self):
-        #Delete a vehicle if it is not currently rented.
+        # Delete a vehicle if it is not currently rented.
         try:
             registration = input("Enter vehicle registration to delete: ").strip().upper()
             vehicle = self.find_vehicle(registration)
@@ -320,12 +324,13 @@ class VehicleRentalSystem:
 
     # ---------- SEARCH ----------
     def search_vehicle(self):
-        #Search for vehicles by registration number or model.
+        # Search for vehicles by registration number or model.
         try:
             print("\n1. Search by registration number")
             print("2. Search by vehicle model")
             choice = input("Select search option: ").strip()
-            if choice not in ("1", "2"):
+
+            if choice != "1" and choice != "2":
                 raise ValueError("Invalid search option.")
 
             search_value = input("Enter search value: ").strip()
@@ -339,8 +344,9 @@ class VehicleRentalSystem:
                     field = vehicle.registration_number
                 else:
                     field = vehicle.vehicle_model
-                if search_value.casefold() in field.casefold():
+                if search_value.lower() in field.lower():
                     matches.append(vehicle)
+
             if matches:
                 for vehicle in matches:
                     self.display_vehicle(vehicle)
@@ -349,9 +355,27 @@ class VehicleRentalSystem:
         except (ValueError, TypeError) as error:
             print(f"Search error: {error}")
 
+    # ---------- SEARCH AVAILABLE VEHICLES (NEW) ----------
+    def search_available_vehicles(self):
+        # Display only vehicles whose status is "Available".
+        print("\n========== AVAILABLE VEHICLES ==========")
+
+        available = []
+        for vehicle in self.vehicles:
+            if vehicle.status == "Available":
+                available.append(vehicle)
+
+        if not available:
+            print("No vehicles are currently available.")
+            return
+
+        print(f"\n{len(available)} available vehicle(s):")
+        for vehicle in available:
+            self.display_vehicle(vehicle)
+
     # ---------- RENT / RETURN ----------
     def rent_vehicle(self):
-        #Assign an available vehicle to a registered customer.
+        # Assign an available vehicle to a registered customer.
         try:
             customer_id = input("Enter customer ID: ").strip().upper()
             registration = input("Enter vehicle registration: ").strip().upper()
@@ -381,7 +405,7 @@ class VehicleRentalSystem:
             print(f"Rental error: {error}")
 
     def return_vehicle(self):
-        #Process the return of a rented vehicle.
+        # Process the return of a rented vehicle.
         try:
             registration = input("Enter vehicle registration: ").strip().upper()
 
@@ -406,15 +430,18 @@ class VehicleRentalSystem:
     # ---------- DISPLAY ----------
     @staticmethod
     def display_vehicle(vehicle):
-        #Display the details of a single vehicle object.
+        # Display the details of a single vehicle object.
         print("\nRegistration:", vehicle.registration_number)
         print("Model:", vehicle.vehicle_model)
         print("Type:", vehicle.vehicle_type)
         print("Status:", vehicle.status)
-        print("Rented by:", vehicle.rented_by or "None")
+        if vehicle.rented_by is None:
+            print("Rented by: None")
+        else:
+            print(f"Rented by: {vehicle.rented_by}")
 
     def display_vehicles(self):
-        #Display all registered vehicles.
+        # Display all registered vehicles.
         if not self.vehicles:
             print("No vehicles registered.")
             return
@@ -424,21 +451,22 @@ class VehicleRentalSystem:
 
     # ---------- MENU ----------
     def run(self):
-        #Run the main menu and handle user selections
+        # Run the main menu and handle user selections.
         while True:
             try:
                 print("\n===== ABC VEHICLE RENTAL SYSTEM (OOP) =====")
                 print("1. Register Customer")
                 print("2. Register Vehicle")
                 print("3. Search Vehicle")
-                print("4. Rent Vehicle")
-                print("5. Return Vehicle")
-                print("6. Display All Vehicles")
-                print("7. Update Customer")
-                print("8. Delete Customer")
-                print("9. Update Vehicle")
-                print("10. Delete Vehicle")
-                print("11. Exit")
+                print("4. Search Available Vehicles")
+                print("5. Rent Vehicle")
+                print("6. Return Vehicle")
+                print("7. Display All Vehicles")
+                print("8. Update Customer")
+                print("9. Delete Customer")
+                print("10. Update Vehicle")
+                print("11. Delete Vehicle")
+                print("12. Exit")
 
                 choice = input("Enter your choice: ").strip()
                 if choice == "1":
@@ -448,32 +476,35 @@ class VehicleRentalSystem:
                 elif choice == "3":
                     self.search_vehicle()
                 elif choice == "4":
-                    self.rent_vehicle()
+                    self.search_available_vehicles()
                 elif choice == "5":
-                    self.return_vehicle()
+                    self.rent_vehicle()
                 elif choice == "6":
-                    self.display_vehicles()
+                    self.return_vehicle()
                 elif choice == "7":
-                    self.update_customer()
+                    self.display_vehicles()
                 elif choice == "8":
-                    self.delete_customer()
+                    self.update_customer()
                 elif choice == "9":
-                    self.update_vehicle()
+                    self.delete_customer()
                 elif choice == "10":
-                    self.delete_vehicle()
+                    self.update_vehicle()
                 elif choice == "11":
+                    self.delete_vehicle()
+                elif choice == "12":
                     if not self.confirm("Are you sure you want to exit?"):
                         continue
                     print("Thank you for using ABC Vehicle Rental System.")
                     break
                 else:
-                    print("Invalid choice. Please select 1-11.")
+                    print("Invalid choice. Please select 1-12.")
 
             except (EOFError, KeyboardInterrupt):
                 print("\nProgram interrupted. Exiting safely.")
                 break
             except Exception as error:
                 print(f"Unexpected error: {error}")
+
 
 # Application entry point.
 if __name__ == "__main__":
