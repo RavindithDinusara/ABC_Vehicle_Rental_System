@@ -1,12 +1,11 @@
-"""
+'''
 Hash-Based Search Algorithm
 Builds a dictionary-based hash table using the selected
 record attribute and retrieves all matching records.
-"""
-
+'''
 
 def sort_records(data, search_key):
-    """Return a new list of records sorted by the selected attribute."""
+    # Return a new list of records sorted by the selected attribute.
     def key_for(record):
         if not isinstance(record, dict):
             return ""
@@ -19,7 +18,7 @@ def sort_records(data, search_key):
 
 
 def hash_search(data, search_key, search_value):
-    """Find all records matching the specified search value."""
+    # Find all records matching the specified search value.
     if not search_key or search_value is None:
         return []
 

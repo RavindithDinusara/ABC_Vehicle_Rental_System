@@ -1,10 +1,8 @@
-# OOP V_Rental — linear search defined and used in this file
+# OOP V_Rental
 
-
-# ---------- LINEAR SEARCH HELPERS ----------
-
+# LINEAR SEARCH HELPERS
 def linear_search_exact(data, search_key, search_value):
-    """Find all records where search_key == search_value (case-insensitive)."""
+    # Find all records where search_key == search_value (case-insensitive).
     if not search_key or search_value is None:
         return []
     target = str(search_value).strip().casefold()
@@ -29,7 +27,7 @@ def linear_search_exact(data, search_key, search_value):
 
 
 def linear_search_contains(data, search_key, search_value):
-    """Find all records where search_key contains search_value (case-insensitive)."""
+    # Find all records where search_key contains search_value (case-insensitive).
     if not search_key:
         return []
     target = str(search_value).strip().casefold()
@@ -52,7 +50,7 @@ def linear_search_contains(data, search_key, search_value):
     return results
 
 
-# ---------- CLASSES ----------
+#  CLASSES 
 
 class Customer:
     def __init__(self, customer_id, customer_name, phone):
@@ -97,7 +95,7 @@ class VehicleRentalSystem:
             Vehicle("CAD-9012", "Suzuki Alto", "Car", "Rented", "C002")
         ]
 
-    # ---------- HELPERS ----------
+    #  HELPERS 
     @staticmethod
     def confirm(message):
         while True:
@@ -173,7 +171,7 @@ class VehicleRentalSystem:
             if not (ch.isalnum() or ch == " " or ch == "-"):
                 raise ValueError(f"Vehicle model contains an invalid character: {ch}")
 
-    # ---------- LOOKUPS (linear search) ----------
+    #  LOOKUPS (linear search) 
     def find_customer(self, customer_id):
         matches = linear_search_exact(self.customers, "customer_id", customer_id)
         if matches:
@@ -187,7 +185,7 @@ class VehicleRentalSystem:
             return matches[0]
         return None
 
-    # ---------- CUSTOMER CRUD ----------
+    #  CUSTOMER CRUD 
     def register_customer(self):
         try:
             customer_id = input("Enter customer ID: ").strip().upper()
@@ -271,7 +269,7 @@ class VehicleRentalSystem:
         except (ValueError, TypeError) as error:
             print(f"Delete error: {error}")
 
-    # ---------- VEHICLE CRUD ----------
+    #  VEHICLE CRUD 
     def register_vehicle(self):
         try:
             registration = input("Enter vehicle registration no: ").strip().upper()
@@ -361,7 +359,7 @@ class VehicleRentalSystem:
         except (ValueError, TypeError) as error:
             print(f"Delete error: {error}")
 
-    # ---------- SEARCH (linear) ----------
+    #  SEARCH (linear) 
     def search_vehicle(self):
         try:
             print("\n1. Search by registration number")
@@ -404,7 +402,7 @@ class VehicleRentalSystem:
         for vehicle in available:
             self.display_vehicle(vehicle)
 
-    # ---------- RENT / RETURN ----------
+    #  RENT / RETURN 
     def rent_vehicle(self):
         try:
             customer_id = input("Enter customer ID: ").strip().upper()
@@ -456,7 +454,7 @@ class VehicleRentalSystem:
         except (ValueError, TypeError) as error:
             print(f"Return error: {error}")
 
-    # ---------- DISPLAY ----------
+    #  DISPLAY 
     @staticmethod
     def display_vehicle(vehicle):
         print("\nRegistration:", vehicle.registration_number)
@@ -475,7 +473,7 @@ class VehicleRentalSystem:
         for vehicle in self.vehicles:
             self.display_vehicle(vehicle)
 
-    # ---------- MENU ----------
+    #  MENU 
     def run(self):
         while True:
             try:

@@ -1,15 +1,7 @@
-"""
+'''
 Provides customer and vehicle record searching using
 Linear Search, Binary Search and Hash-Based Search.
-Also supports Add, Update and Delete operations.
-
-Search algorithms are used to find records for:
-  - Search  (menu 1)
-  - Update  (menu 5)  → user picks algorithm to find matches
-  - Delete  (menu 6)  → user picks algorithm to find matches
-
-Add (menu 4) does not need a search because it just appends.
-"""
+'''
 
 from linear_search import linear_search, sort_records
 from binary_search import binary_search
@@ -33,10 +25,10 @@ vehicles = [
 ]
 
 
-# ---------- CRUD OPERATIONS (independent of the search algorithm) ----------
+#CRUD OPERATIONS  
 
 def add_record(data, record, sort_key=None):
-    """Add a new record and keep the dataset sorted."""
+    # Add a new record and keep the dataset sorted.
     if not isinstance(record, dict) or not record:
         return False
     if not isinstance(data, list):
@@ -53,7 +45,7 @@ def add_record(data, record, sort_key=None):
 
 
 def update_matching_records(data, matching, updated_fields, search_key):
-    """Update the given matching records and re-sort the dataset."""
+    # Update the given matching records and re-sort the dataset.
     if not matching or not updated_fields:
         return 0
     try:
@@ -66,7 +58,7 @@ def update_matching_records(data, matching, updated_fields, search_key):
 
 
 def delete_matching_records(data, matching, search_key):
-    """Delete the given matching records and re-sort the dataset."""
+    # Delete the given matching records and re-sort the dataset.
     if not matching:
         return 0
     try:
@@ -84,10 +76,10 @@ def delete_matching_records(data, matching, search_key):
         return 0
 
 
-# ---------- DISPLAY FUNCTIONS ----------
+#DISPLAY FUNCTIONS
 
 def display_records(results):
-    """Display all matching customer or vehicle records."""
+    # Display all matching customer or vehicle records.
     if not results:
         print("\nNo matching records found.")
         return
@@ -104,17 +96,17 @@ def display_records(results):
 
 
 def display_all_records():
-    """Display all customer and vehicle records in sorted order."""
+    # Display all customer and vehicle records in sorted order.
     print("\n========== CUSTOMER RECORDS ==========")
     display_records(sort_records(customers, "customer_id"))
     print("\n========== VEHICLE RECORDS ==========")
     display_records(sort_records(vehicles, "registration_number"))
 
 
-# ---------- ALGORITHM SELECTION ----------
+#ALGORITHM SELECTION
 
 def select_algorithm():
-    """Allow users to select a searching algorithm."""
+    # Allow users to select a searching algorithm.
     algorithms = {
         "1": {"name": "Linear Search", "search": linear_search},
         "2": {"name": "Binary Search", "search": binary_search},
@@ -134,10 +126,10 @@ def select_algorithm():
     return algorithms[choice]
 
 
-# ---------- DATASET SELECTION ----------
+#DATASET SELECTION
 
 def select_dataset():
-    """Allow users to select customer or vehicle records."""
+    # Allow users to select customer or vehicle records.
     print("\nSELECT DATASET")
     print("1. Customers")
     print("2. Vehicles")
@@ -153,10 +145,10 @@ def select_dataset():
     return None, None
 
 
-# ---------- SEARCH CRITERIA ----------
+#SEARCH CRITERIA
 
 def select_search_field(search_fields):
-    """Allow users to select a record attribute for searching."""
+    # Allow users to select a record attribute for searching.
     print("\nSELECT SEARCH CRITERIA")
     for number, field in search_fields.items():
         print(f"{number}. {field.replace('_', ' ').title()}")
@@ -169,10 +161,10 @@ def select_search_field(search_fields):
     return search_fields[choice]
 
 
-# ---------- SEARCH FUNCTION ----------
+#SEARCH FUNCTION
 
 def search_records():
-    """Execute the selected search algorithm on the chosen dataset."""
+    # Execute the selected search algorithm on the chosen dataset.
     algorithm_info = select_algorithm()
     if algorithm_info is None:
         return
@@ -194,10 +186,10 @@ def search_records():
     display_records(results)
 
 
-# ---------- AVAILABLE VEHICLE SEARCH ----------
+#AVAILABLE VEHICLE SEARCH
 
 def search_available_vehicles():
-    """Display vehicles that are currently available for rental."""
+    # Display vehicles that are currently available for rental.
     available_vehicles = []
     for vehicle in vehicles:
         if str(vehicle.get("status", "")).casefold() == "available":
@@ -207,10 +199,10 @@ def search_available_vehicles():
     display_records(available_vehicles)
 
 
-# ---------- ADD RECORD UI (no algorithm needed) ----------
+#ADD RECORD UI
 
 def add_record_ui():
-    """Add a new customer or vehicle record."""
+    # Add a new customer or vehicle record.
     print("\nSELECT DATASET TO ADD RECORD")
     print("1. Customers")
     print("2. Vehicles")
@@ -248,10 +240,10 @@ def add_record_ui():
         print("\nFailed to add record.")
 
 
-# ---------- UPDATE RECORD UI (asks for search algorithm) ----------
+# UPDATE RECORD UI
 
 def update_record_ui():
-    """Update existing records — user picks the search algorithm to find them."""
+    # Update existing records
     algorithm_info = select_algorithm()
     if algorithm_info is None:
         return
@@ -305,10 +297,10 @@ def update_record_ui():
         print("\nFailed to update records.")
 
 
-# ---------- DELETE RECORD UI (asks for search algorithm) ----------
+#DELETE RECORD UI
 
 def delete_record_ui():
-    """Delete records — user picks the search algorithm to find them."""
+    # Delete records - user picks the search algorithm to find them.
     algorithm_info = select_algorithm()
     if algorithm_info is None:
         return
@@ -348,10 +340,10 @@ def delete_record_ui():
         print("\nFailed to delete records.")
 
 
-# ---------- MAIN MENU ----------
+#MAIN MENU
 
 def main():
-    """Run the search management application."""
+    # Run the search management application.
     try:
         while True:
             print("\n" + "=" * 50)

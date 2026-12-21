@@ -1,13 +1,11 @@
-"""
-tk_helpers.py
-Shared styles, colors, fonts, widgets, and factory helpers.
-Every page imports from here so styling stays consistent.
-"""
+# tk_helpers.py
+# Shared styles, colors, fonts, widgets, and factory helpers.
+# Every page imports from here so styling stays consistent.
 import tkinter as tk
 from tkinter import ttk
 
 
-# ---------- COLORS ----------
+#  COLORS 
 BG_MAIN = "#F4F6FA"
 BG_WHITE = "#FFFFFF"
 BG_SIDEBAR = "#17243A"
@@ -50,7 +48,7 @@ CARD_ORANGE = "#FFF4E5"
 CARD_PURPLE = "#F0EBFF"
 
 
-# ---------- FONTS ----------
+#  FONTS 
 FONT_BRAND = ("Segoe UI", 24, "bold")
 FONT_BRAND_SUB = ("Segoe UI", 10, "bold")
 FONT_HEADER = ("Segoe UI", 16, "bold")
@@ -64,9 +62,9 @@ FONT_SMALL = ("Segoe UI", 8)
 FONT_SMALL_BOLD = ("Segoe UI", 8, "bold")
 
 
-# ---------- ttk STYLES ----------
+#  ttk STYLES 
 def setup_styles():
-    """Configure shared ttk styles. Call once from Window.__init__."""
+    # Configure shared ttk styles once from Window.__init__.
     style = ttk.Style()
     style.configure("Treeview", rowheight=26, font=FONT_BODY)
     style.configure("Treeview.Heading", font=FONT_BOLD)
@@ -75,10 +73,10 @@ def setup_styles():
     return style
 
 
-# ---------- WIDGET CLASSES ----------
+#  WIDGET CLASSES 
 
 class HoverButton(tk.Button):
-    """A tk.Button that changes background on hover."""
+    # A tk.Button that changes background on hover.
 
     def __init__(self, parent, hover_color=None, normal_color=None, **kwargs):
         if normal_color is None:
@@ -106,7 +104,7 @@ class HoverButton(tk.Button):
 
 
 class PlaceholderEntry(tk.Entry):
-    """tk.Entry with placeholder support."""
+    # A tk.Entry that displays a placeholder until the user enters text.
 
     def __init__(self, parent, placeholder="", placeholder_color=FG_MUTED, **kwargs):
         self._placeholder = placeholder
@@ -166,7 +164,7 @@ class PlaceholderEntry(tk.Entry):
 
 
 class ScrollableFrame(tk.Frame):
-    """A vertically scrollable frame."""
+    # A frame whose content is displayed inside a vertical canvas.
 
     def __init__(self, parent, bg=BG_WHITE, height=None, **kwargs):
         self._outer = tk.Frame(parent, bg=bg, bd=0, highlightthickness=0)
@@ -185,6 +183,7 @@ class ScrollableFrame(tk.Frame):
         self._canvas.bind("<Leave>", self._unbind_wheel)
 
     def _on_configure(self, event):
+        # Refresh the scrollable area after its child widgets change size.
         self._canvas.configure(scrollregion=self._canvas.bbox("all"))
 
     def _on_canvas_configure(self, event):
@@ -209,7 +208,7 @@ class ScrollableFrame(tk.Frame):
         elif event.num == 5:
             self._canvas.yview_scroll(1, "units")
 
-    # forward geometry methods to the outer frame
+    # Forward geometry methods to the outer frame used for scrolling.
     def grid(self, **kwargs): self._outer.grid(**kwargs)
     def pack(self, **kwargs): self._outer.pack(**kwargs)
     def grid_forget(self): self._outer.grid_forget()
@@ -218,7 +217,7 @@ class ScrollableFrame(tk.Frame):
     def pack_info(self): return self._outer.pack_info()
 
 
-# ---------- WIDGET FACTORIES ----------
+#  WIDGET FACTORIES 
 
 def blue_button(parent, text, command, width=16):
     return HoverButton(parent, text=text, width=width,
@@ -257,7 +256,7 @@ def gray_button(parent, text, command, width=10):
 
 
 def section_title(parent, text):
-    """A section title label."""
+    # Create and pack a section title label.
     lbl = tk.Label(parent, text=text, font=FONT_TITLE,
                    fg=FG_DARK, bg=BG_WHITE, anchor="w")
     lbl.pack(fill="x", padx=18, pady=(14, 8))
@@ -265,8 +264,8 @@ def section_title(parent, text):
 
 
 def form_field(parent, label_text, placeholder="", side="left"):
-    """A labeled entry inside a container. Returns the entry widget.
-    The container is auto-packed into `parent`."""
+    # Create a labeled placeholder entry and return the entry widget.
+    # The container is automatically packed into the parent.
     container = tk.Frame(parent, bg=BG_WHITE)
     tk.Label(container, text=label_text, font=FONT_BOLD,
              fg=FG_MEDIUM, bg=BG_WHITE, anchor="w").pack(fill="x", pady=(0, 4))
@@ -279,7 +278,7 @@ def form_field(parent, label_text, placeholder="", side="left"):
 
 
 def plain_field(parent, label_text, default_value="", side="left"):
-    """Same as form_field but with a plain tk.Entry (no placeholder)."""
+    # Create a labeled field using a plain tk.Entry without placeholder text.
     container = tk.Frame(parent, bg=BG_WHITE)
     tk.Label(container, text=label_text, font=FONT_BOLD,
              fg=FG_MEDIUM, bg=BG_WHITE, anchor="w").pack(fill="x", pady=(0, 4))
@@ -292,7 +291,7 @@ def plain_field(parent, label_text, default_value="", side="left"):
 
 
 def table_header(parent, titles):
-    """A header row with column titles inside a ScrollableFrame."""
+    # Create a header row for a table inside a ScrollableFrame.
     row = tk.Frame(parent, bg=BG_HEADER_ROW)
     row.pack(fill="x", padx=3, pady=4)
     for title in titles:
@@ -303,6 +302,6 @@ def table_header(parent, titles):
 
 
 def clear_children(widget):
-    """Destroy all children of a widget."""
+    # Destroy all child widgets to refresh a container.
     for child in widget.winfo_children():
         child.destroy()

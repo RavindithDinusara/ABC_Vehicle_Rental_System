@@ -3,18 +3,13 @@
 from datetime import datetime, date
 import tkinter as tk
 from tkinter import ttk, messagebox
-from tk_helpers import (
-    HoverButton, PlaceholderEntry, ScrollableFrame,
-    blue_button, section_title, plain_field, clear_children,
-    BG_WHITE, BG_MAIN, FG_DARK, FG_MEDIUM, FG_LIGHT, FG_MUTED,
-    FONT_TITLE, FONT_SUBTITLE, FONT_BODY, FONT_BOLD, FONT_LARGE_VALUE,
-)
+from tk_helpers import *
 
 
-# ---------- LINEAR SEARCH HELPERS ----------
+#  LINEAR SEARCH HELPERS 
 
 def linear_search_exact(data, search_key, search_value):
-    """Find all records where search_key == search_value (case-insensitive)."""
+    # Find all records where search_key equals search_value (case-insensitive).
     if not search_key or search_value is None:
         return []
     target = str(search_value).strip().casefold()
@@ -39,7 +34,7 @@ def linear_search_exact(data, search_key, search_value):
 
 
 def linear_search_any_field(data, fields, search_value):
-    """Find all records where ANY field contains search_value (case-insensitive)."""
+    # Find all records where any field contains search_value (case-insensitive).
     if not fields:
         return []
     target = str(search_value).strip().casefold()
@@ -67,10 +62,10 @@ def linear_search_any_field(data, fields, search_value):
     return results
 
 
-# ---------- RETURN DOMAIN ----------
+#  RETURN DOMAIN 
 
 class Return:
-    """Vehicle return logic."""
+    # Process vehicle returns and calculate late fees.
 
     def __init__(self, rental, vehicle, settings):
         self.rental = rental
@@ -84,11 +79,11 @@ class Return:
         return self.rental.get_completed_rentals()
 
     def process_return(self, registration, actual_return_date):
+        # Update the rental and vehicle after the return is validated.
         registration = str(registration).strip().upper()
 
         # Uses linear search to find rentals matching this registration
-        candidates = linear_search_exact(self.rental.rentals,
-                                          "registration_number", registration)
+        candidates = linear_search_exact(self.rental.rentals,"registration_number", registration)
         rental = None
         for item in candidates:
             if item.get("status") == "Rented":
@@ -131,10 +126,10 @@ class Return:
         return rental
 
 
-# ---------- RETURN PAGE ----------
+#  RETURN PAGE 
 
 class ReturnPage:
-    """Tkinter page for vehicle returns."""
+    # Provide the Tkinter page for vehicle returns.
 
     def __init__(self, parent, returns, settings):
         self.parent = parent
@@ -166,8 +161,7 @@ class ReturnPage:
         self.search_entry.bind("<KeyRelease>", self._on_search)
 
         tk.Label(panel, text="Matching active rentals",
-                 font=FONT_BOLD, fg=FG_MEDIUM, bg=BG_WHITE).pack(
-            anchor="w", padx=16, pady=(0, 4))
+                 font=FONT_BOLD, fg=FG_MEDIUM, bg=BG_WHITE).pack(anchor="w", padx=16, pady=(0, 4))
 
         self.search_results = ScrollableFrame(panel, bg=BG_WHITE, height=105)
         self.search_results.pack(fill="x", padx=16, pady=(0, 14))
@@ -181,21 +175,17 @@ class ReturnPage:
 
         self.details_label = tk.Label(
             panel, text="Search and select an active rental.",
-            justify="left", anchor="w", fg=FG_LIGHT, bg=BG_WHITE,
-            font=FONT_BODY)
+            justify="left", anchor="w", fg=FG_LIGHT, bg=BG_WHITE,font=FONT_BODY)
         self.details_label.pack(fill="x", padx=16, pady=6)
 
         date_row = tk.Frame(panel, bg=BG_WHITE)
         date_row.pack(fill="x", padx=16, pady=10)
-        self.actual_return = plain_field(date_row, "Actual Return Date",
-                                          date.today().isoformat())
-        self.actual_return.bind("<KeyRelease>",
-                                 lambda e: self._update_preview())
+        self.actual_return = plain_field(date_row, "Actual Return Date",date.today().isoformat())
+        self.actual_return.bind("<KeyRelease>",lambda e: self._update_preview())
 
         self.preview_label = tk.Label(
             panel, text="Fee preview appears after selecting a rental.",
-            justify="left", anchor="w", font=FONT_LARGE_VALUE,
-            fg=FG_DARK, bg=BG_WHITE)
+            justify="left", anchor="w", font=FONT_LARGE_VALUE,fg=FG_DARK, bg=BG_WHITE)
         self.preview_label.pack(fill="x", padx=16, pady=6)
 
         self.process_button = blue_button(
@@ -232,8 +222,7 @@ class ReturnPage:
     def _make_table(self, parent, columns, headings):
         container = tk.Frame(parent, bg=BG_WHITE)
         container.pack(fill="both", expand=True, padx=5, pady=5)
-        table = ttk.Treeview(container, columns=columns,
-                             show="headings", height=7)
+        table = ttk.Treeview(container, columns=columns,show="headings", height=7)
         for column, heading in zip(columns, headings):
             table.heading(column, text=heading)
             table.column(column, width=115, minwidth=85, anchor="center")
@@ -296,12 +285,9 @@ class ReturnPage:
         if not self.selected_rental:
             return
         try:
-            actual = datetime.strptime(
-                self.actual_return.get().strip(), "%Y-%m-%d").date()
-            exp = datetime.strptime(
-                self.selected_rental["expected_return_date"], "%Y-%m-%d").date()
-            rdate = datetime.strptime(
-                self.selected_rental["rental_date"], "%Y-%m-%d").date()
+            actual = datetime.strptime(self.actual_return.get().strip(), "%Y-%m-%d").date()
+            exp = datetime.strptime(self.selected_rental["expected_return_date"], "%Y-%m-%d").date()
+            rdate = datetime.strptime(self.selected_rental["rental_date"], "%Y-%m-%d").date()
             if actual < rdate:
                 self.preview_label.configure(
                     text="Invalid return date: before rental date.")
@@ -337,10 +323,8 @@ class ReturnPage:
                 f"Late Fee: LKR {result['late_fee']:,.2f}\n"
                 f"Total: LKR {result['total_fee']:,.2f}")
             self.selected_rental = None
-            self.details_label.configure(
-                text="Search and select an active rental.", fg=FG_LIGHT)
-            self.preview_label.configure(
-                text="Fee preview appears after selecting a rental.")
+            self.details_label.configure(text="Search and select an active rental.", fg=FG_LIGHT)
+            self.preview_label.configure(text="Fee preview appears after selecting a rental.")
             self.process_button.configure(state="disabled")
             self._load_active()
             self._load_completed()

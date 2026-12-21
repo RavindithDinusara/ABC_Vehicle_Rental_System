@@ -21,7 +21,7 @@ from tk_helpers import (
 
 
 class Window(tk.Tk):
-    """Main application window with sidebar navigation."""
+    #Main application window with sidebar navigation
 
     def __init__(self):
         super().__init__()
@@ -101,7 +101,7 @@ class Window(tk.Tk):
         self.page_container.pack(fill="both", expand=True, padx=18, pady=12)
 
     def show_page(self, page_name):
-        """Event handler for nav buttons: swap the page content."""
+        #Event handler for nav buttons: swap the page content
         for widget in self.page_container.winfo_children():
             widget.destroy()
 

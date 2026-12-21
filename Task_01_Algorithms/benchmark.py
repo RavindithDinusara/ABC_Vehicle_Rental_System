@@ -5,7 +5,7 @@ from binary_search import binary_search
 from hash_search import hash_search
 
 def generate_test_data(size):
-    """Generate synthetic customer records for benchmarking."""
+    # Generate synthetic customer records for benchmarking.
     if not isinstance(size, int) or size <= 0:
         raise ValueError("Dataset size must be a positive integer.")
     records = []
@@ -20,7 +20,7 @@ def generate_test_data(size):
     return records
 
 def benchmark_algorithm(algorithm,data,search_key,search_value):
-    """Measure the execution time of a search algorithm."""
+    # Measure the execution time of a search algorithm.
     # Include sorting and hash-table construction in measurements.
     # Perform a warm-up execution before collecting measurements.
     algorithm(data, search_key, search_value)
@@ -34,7 +34,7 @@ def benchmark_algorithm(algorithm,data,search_key,search_value):
     return median_time
 
 def get_search_scenarios(size):
-    """Create different search conditions."""
+    # Create different search conditions.
     middle_number = (size + 1) // 2
     return {
         "First Record": f"C{1:06d}",
@@ -44,7 +44,7 @@ def get_search_scenarios(size):
     }
 
 def run_benchmark():
-    """Execute and display the search algorithm benchmarks."""
+    # Execute and display the search algorithm benchmarks.
     dataset_sizes = [100, 1000, 5000, 10000]
     algorithms = {
         "Linear Search": linear_search,

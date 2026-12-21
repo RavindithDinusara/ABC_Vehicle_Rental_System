@@ -1,23 +1,15 @@
-# Customer module — linear search defined and used in this file
+# Customer module
 
 import re
 import tkinter as tk
 from tkinter import messagebox
 from database.json_database import JSONDatabase
-from tk_helpers import (
-    HoverButton, PlaceholderEntry, ScrollableFrame,
-    blue_button, teal_button, red_button, light_button,
-    section_title, form_field, table_header, clear_children,
-    BG_WHITE, BG_MAIN, BG_HEADER_ROW, BG_ROW_SELECTED, BG_DISABLED,
-    FG_DARK, FG_MEDIUM, FG_LIGHT, FG_MUTED,
-    FONT_TITLE, FONT_BODY, FONT_BOLD, FONT_SMALL_BOLD,
-)
+from tk_helpers import *
 
-
-# ---------- LINEAR SEARCH HELPERS ----------
+#  LINEAR SEARCH HELPERS 
 
 def linear_search_exact(data, search_key, search_value):
-    """Find all records where search_key == search_value (case-insensitive)."""
+    # Find all records where search_key equals search_value (case-insensitive).
     if not search_key or search_value is None:
         return []
     target = str(search_value).strip().casefold()
@@ -42,7 +34,7 @@ def linear_search_exact(data, search_key, search_value):
 
 
 def linear_search_any_field(data, fields, search_value):
-    """Find all records where ANY field contains search_value (case-insensitive)."""
+    # Find all records where any field contains search_value (case-insensitive).
     if not fields:
         return []
     target = str(search_value).strip().casefold()
@@ -70,10 +62,10 @@ def linear_search_any_field(data, fields, search_value):
     return results
 
 
-# ---------- CUSTOMER DOMAIN ----------
+#  CUSTOMER DOMAIN 
 
 class Customer:
-    """Customer records and business rules."""
+    # Manage customer records and their business rules.
 
     def __init__(self, database=None):
         self.db = database or JSONDatabase()
@@ -84,6 +76,7 @@ class Customer:
         return self.customers
 
     def generate_customer_id(self):
+        # Find the highest existing numeric ID to avoid reusing deleted IDs.
         highest = 0
         for c in self.customers:
             cid = str(c.get("customer_id", ""))
@@ -94,6 +87,7 @@ class Customer:
         return f"C{highest + 1:06d}"
 
     def _validate_duplicates(self, name, phone, exclude_id=None):
+        # Exclude the current record during updates so unchanged values are allowed.
         name_key = name.strip().lower()
         phone_key = phone.strip().lower()
         if not name_key or not phone_key:
@@ -147,12 +141,9 @@ class Customer:
             raise RuntimeError("Cannot verify deletion safety: rental not connected.")
 
         # Uses linear search to detect rental history for this customer
-        matches = linear_search_exact(self.rental.get_all(), "customer_id",
-                                       customer_id)
+        matches = linear_search_exact(self.rental.get_all(), "customer_id",customer_id)
         if matches:
-            raise ValueError(
-                "This customer cannot be deleted because "
-                "rental records are associated with them.")
+            raise ValueError("Cannot be deleted because ""rental records are associated with them.")
 
         self.customers.remove(c)
         self.db.save_customers(self.customers)
@@ -170,10 +161,10 @@ class Customer:
         )
 
 
-# ---------- CUSTOMER PAGE ----------
+#  CUSTOMER PAGE 
 
 class CustomerPage:
-    """Tkinter page for customer management."""
+    # Provide the Tkinter page for customer management.
 
     def __init__(self, parent, customer):
         self.parent = parent
@@ -214,10 +205,8 @@ class CustomerPage:
 
         top = tk.Frame(directory, bg=BG_WHITE)
         top.pack(fill="x", padx=18, pady=(16, 10))
-        tk.Label(top, text="All Customers", font=FONT_TITLE,
-                 fg=FG_DARK, bg=BG_WHITE).pack(side="left")
-        self.count_label = tk.Label(top, text="0 customers",
-                                    font=FONT_BODY, fg=FG_LIGHT, bg=BG_WHITE)
+        tk.Label(top, text="All Customers", font=FONT_TITLE,fg=FG_DARK, bg=BG_WHITE).pack(side="left")
+        self.count_label = tk.Label(top, text="0 customers",font=FONT_BODY, fg=FG_LIGHT, bg=BG_WHITE)
         self.count_label.pack(side="right")
 
         search_row = tk.Frame(directory, bg=BG_WHITE)

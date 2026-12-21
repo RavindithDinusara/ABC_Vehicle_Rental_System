@@ -1,13 +1,12 @@
-"""
+''' 
 Binary Search Algorithm
-Sorts records by the selected attribute and uses
+orts records by the selected attribute and uses
 a divide-and-conquer approach to find matching records.
 Returns all records containing the specified value.
-"""
-
+'''
 
 def sort_records(data, search_key):
-    """Return a new list of records sorted by the selected attribute."""
+    # Return a new list of records sorted by the selected attribute.
     def key_for(record):
         if not isinstance(record, dict):
             return ""
@@ -20,7 +19,7 @@ def sort_records(data, search_key):
 
 
 def binary_search(data, search_key, search_value):
-    """Find all records matching the specified search value."""
+    # Find all records matching the specified search value.
     if not search_key or search_value is None:
         return []
 
@@ -71,6 +70,5 @@ def binary_search(data, search_key, search_value):
             index += 1
 
         return results
-
     except (TypeError, ValueError, AttributeError):
         return []

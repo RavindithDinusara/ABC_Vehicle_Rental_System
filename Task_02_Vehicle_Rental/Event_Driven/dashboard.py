@@ -5,14 +5,11 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-from tk_helpers import (
-    BG_MAIN, BG_WHITE, FG_DARK, FG_MEDIUM, FG_LIGHT,
-    FONT_TITLE, FONT_BODY, FONT_BOLD, FONT_SMALL, FONT_CARD_VALUE,
-)
+from tk_helpers import *
 
 
 class DashboardPage:
-    """Dashboard showing summary cards and a monthly income chart."""
+    # Display summary cards and a monthly income chart.
 
     def __init__(self, parent, customer, vehicle, rental):
         self.parent = parent
@@ -56,24 +53,19 @@ class DashboardPage:
 
             body = tk.Frame(card, bg=BG_WHITE)
             body.pack(side="left", fill="both", expand=True, pady=14)
-            tk.Label(body, text=title, font=FONT_BODY, fg=FG_LIGHT,
-                     bg=BG_WHITE).pack(anchor="w")
-            tk.Label(body, text=str(value), font=FONT_CARD_VALUE,
-                     fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", pady=4)
-            tk.Label(body, text=label, font=FONT_SMALL, fg=accent,
-                     bg=BG_WHITE).pack(anchor="w")
+            tk.Label(body, text=title, font=FONT_BODY, fg=FG_LIGHT,bg=BG_WHITE).pack(anchor="w")
+            tk.Label(body, text=str(value), font=FONT_CARD_VALUE,fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", pady=4)
+            tk.Label(body, text=label, font=FONT_SMALL, fg=accent,bg=BG_WHITE).pack(anchor="w")
 
     def _build_chart(self, rentals):
         chart_frame = tk.Frame(self.parent, bg=BG_WHITE)
         chart_frame.pack(fill="both", expand=True, pady=(0, 12))
 
         tk.Label(chart_frame, text="Monthly Income Analysis",
-                 font=FONT_TITLE, fg=FG_DARK, bg=BG_WHITE).pack(
-            anchor="w", padx=18, pady=(16, 2))
+                 font=FONT_TITLE, fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", padx=18, pady=(16, 2))
         tk.Label(chart_frame,
                  text="Total rental fees and late fees from completed rentals",
-                 font=FONT_BODY, fg=FG_LIGHT, bg=BG_WHITE).pack(
-            anchor="w", padx=18, pady=(0, 6))
+                 font=FONT_BODY, fg=FG_LIGHT, bg=BG_WHITE).pack(anchor="w", padx=18, pady=(0, 6))
 
         months, monthly_income = self._monthly_buckets(rentals)
         dates = [datetime(y, m, 1) for y, m in months]
@@ -81,10 +73,8 @@ class DashboardPage:
 
         figure = Figure(figsize=(10, 3.6), dpi=100, facecolor="white")
         axis = figure.add_subplot(111)
-        axis.bar(dates, values, width=20, color="#2563EB",
-                 edgecolor="#1D4ED8", linewidth=0.7)
-        axis.set_title("Monthly Rental Income", fontsize=12,
-                       fontweight="bold", color=FG_DARK, pad=12)
+        axis.bar(dates, values, width=20, color="#2563EB",edgecolor="#1D4ED8", linewidth=0.7)
+        axis.set_title("Monthly Rental Income", fontsize=12,fontweight="bold", color=FG_DARK, pad=12)
         axis.set_xlabel("Month", fontsize=9, color=FG_MEDIUM)
         axis.set_ylabel("Income (LKR)", fontsize=9, color=FG_MEDIUM)
         axis.xaxis.set_major_locator(mdates.MonthLocator(interval=1))
@@ -95,18 +85,16 @@ class DashboardPage:
         axis.set_axisbelow(True)
         axis.spines["top"].set_visible(False)
         axis.spines["right"].set_visible(False)
-        axis.yaxis.set_major_formatter(
-            plt.FuncFormatter(lambda v, p: f"{v:,.0f}"))
+        axis.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, p: f"{v:,.0f}"))
         figure.tight_layout(pad=2)
 
         canvas = FigureCanvasTkAgg(figure, master=chart_frame)
         canvas.draw()
-        canvas.get_tk_widget().pack(fill="both", expand=True,
-                                     padx=12, pady=(0, 12))
+        canvas.get_tk_widget().pack(fill="both", expand=True,padx=12, pady=(0, 12))
         self.chart_canvas = canvas
 
     def _monthly_buckets(self, rentals):
-        """Group completed rentals by (year, month); return last 12 months."""
+        # Group completed rentals by month and return the last 12 months.
         monthly = defaultdict(float)
         for r in rentals:
             if r.get("status") != "Returned":

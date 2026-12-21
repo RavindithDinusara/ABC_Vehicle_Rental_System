@@ -1,24 +1,15 @@
-# Vehicle module — linear search defined and used in this file
-
+# Vehicle module
 import re
 import tkinter as tk
 from tkinter import ttk, messagebox
 from database.json_database import JSONDatabase
-from tk_helpers import (
-    HoverButton, PlaceholderEntry, ScrollableFrame,
-    blue_button, teal_button, red_button, light_button,
-    section_title, form_field, table_header, clear_children,
-    BG_WHITE, BG_HEADER_ROW, BG_ROW_SELECTED, BG_DISABLED,
-    FG_DARK, FG_MEDIUM, FG_LIGHT, FG_MUTED,
-    STATUS_AVAILABLE, STATUS_RENTED,
-    FONT_TITLE, FONT_BODY, FONT_BOLD, FONT_SMALL_BOLD,
-)
+from tk_helpers import *
 
 
-# ---------- LINEAR SEARCH HELPERS ----------
+#  LINEAR SEARCH HELPERS 
 
 def linear_search_exact(data, search_key, search_value):
-    """Find all records where search_key == search_value (case-insensitive)."""
+    # Find all records where search_key equals search_value (case-insensitive).
     if not search_key or search_value is None:
         return []
     target = str(search_value).strip().casefold()
@@ -43,7 +34,7 @@ def linear_search_exact(data, search_key, search_value):
 
 
 def linear_search_any_field(data, fields, search_value):
-    """Find all records where ANY field contains search_value (case-insensitive)."""
+    # Find all records where any field contains search_value (case-insensitive).
     if not fields:
         return []
     target = str(search_value).strip().casefold()
@@ -71,10 +62,10 @@ def linear_search_any_field(data, fields, search_value):
     return results
 
 
-# ---------- VEHICLE DOMAIN ----------
+#  VEHICLE DOMAIN 
 
 class Vehicle:
-    """Vehicle records and business rules."""
+    # Manage vehicle records and their business rules.
 
     def __init__(self, database=None):
         self.db = database or JSONDatabase()
@@ -85,6 +76,7 @@ class Vehicle:
         return self.vehicles
 
     def generate_vehicle_id(self):
+        # Generate the next available vehicle ID from the existing records.
         highest = 0
         for v in self.vehicles:
             vid = str(v.get("vehicle_id", ""))
@@ -95,6 +87,7 @@ class Vehicle:
         return f"V{highest + 1:06d}"
 
     def validate_daily_rate(self, value):
+        # Reject missing, non-numeric, and non-positive rental prices.
         try:
             rate = float(value)
             if rate <= 0:
@@ -105,8 +98,7 @@ class Vehicle:
 
     def find_by_registration(self, registration):
         # Uses linear search (exact match, case-insensitive)
-        matches = linear_search_exact(self.vehicles, "registration_number",
-                                       registration)
+        matches = linear_search_exact(self.vehicles, "registration_number",registration)
         if matches:
             return matches[0]
         return None
@@ -152,8 +144,7 @@ class Vehicle:
 
         # Duplicate check with linear search
         if new_reg != v.get("registration_number", "").upper():
-            duplicates = linear_search_exact(self.vehicles,
-                                              "registration_number", new_reg)
+            duplicates = linear_search_exact(self.vehicles,"registration_number", new_reg)
             if duplicates:
                 raise ValueError("Another vehicle with this registration already exists.")
 
@@ -175,12 +166,9 @@ class Vehicle:
             raise RuntimeError("Cannot verify deletion safety: rental not connected.")
 
         # Uses linear search to detect rental history for this vehicle
-        matches = linear_search_exact(self.rental.get_all(), "registration_number",
-                                       registration)
+        matches = linear_search_exact(self.rental.get_all(), "registration_number",registration)
         if matches:
-            raise ValueError(
-                "This vehicle cannot be deleted because "
-                "rental records are associated with it.")
+            raise ValueError("Cannot be deleted because ""rental records are associated with it.")
 
         self.vehicles.remove(v)
         self.db.save_vehicles(self.vehicles)
@@ -210,10 +198,10 @@ class Vehicle:
         self.db.save_vehicles(self.vehicles)
 
 
-# ---------- VEHICLE PAGE ----------
+#  VEHICLE PAGE 
 
 class VehiclePage:
-    """Tkinter page for vehicle management."""
+    # Provide the Tkinter page for vehicle management.
 
     def __init__(self, parent, vehicle):
         self.parent = parent
@@ -375,8 +363,7 @@ class VehiclePage:
             "vehicle_type": self.type_entry.get().strip(),
             "daily_rate": self.rate_entry.get().strip(),
         }
-        if not messagebox.askyesno("Confirm Registration",
-                                    "Register this vehicle?"):
+        if not messagebox.askyesno("Confirm Registration","Register this vehicle?"):
             return
         try:
             created = self.vehicle.register_vehicle(data)
@@ -399,8 +386,7 @@ class VehiclePage:
             "vehicle_type": self.type_entry.get().strip(),
             "daily_rate": self.rate_entry.get().strip(),
         }
-        if not messagebox.askyesno("Confirm Update",
-                                    f"Update {self.selected_registration}?"):
+        if not messagebox.askyesno("Confirm Update",f"Update {self.selected_registration}?"):
             return
         try:
             self.vehicle.update_vehicle(self.selected_registration, data)
@@ -416,8 +402,7 @@ class VehiclePage:
         if not self.selected_registration:
             messagebox.showwarning("No Selection", "Click a vehicle row first.")
             return
-        if not messagebox.askyesno("Confirm Deletion",
-                                    f"Delete {self.selected_registration}?"):
+        if not messagebox.askyesno("Confirm Deletion",f"Delete {self.selected_registration}?"):
             return
         try:
             self.vehicle.delete_vehicle(self.selected_registration)

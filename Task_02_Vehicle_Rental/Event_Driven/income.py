@@ -3,19 +3,11 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from tkcalendar import DateEntry
 from database.json_database import JSONDatabase
-from tk_helpers import (
-    HoverButton, blue_button, gray_button, green_button,
-    clear_children,
-    BG_MAIN, BG_WHITE, BG_HEADER_ROW,
-    FG_DARK, FG_MEDIUM, FG_LIGHT, FG_WHITE,
-    CARD_BLUE, CARD_GREEN, CARD_ORANGE, CARD_PURPLE,
-    BTN_BLUE, BTN_BLUE_HOVER, BTN_GREEN,
-    FONT_TITLE, FONT_BODY, FONT_BOLD, FONT_LARGE_VALUE, FONT_SMALL,
-)
+from tk_helpers import *
 
 
 class Income:
-    """Income report calculations."""
+    # Calculate rental and late-fee income reports.
 
     def __init__(self, database=None):
         self.db = database or JSONDatabase()
@@ -80,7 +72,7 @@ class Income:
 
 
 class IncomePage:
-    """Tkinter page for income reports."""
+    # Provide the Tkinter page for income reports.
 
     def __init__(self, parent, income, pdf_generator):
         self.parent = parent
@@ -273,5 +265,4 @@ class IncomePage:
         self.summary_values["Late Fee Income"].configure(text="LKR 0.00")
         self.summary_values["Completed Rentals"].configure(text="0")
         self.pdf_button.configure(state="disabled")
-        self.status_label.configure(
-            text="Select a date range and generate a report.")
+        self.status_label.configure(text="Select a date range and generate a report.")

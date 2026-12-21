@@ -1,15 +1,11 @@
 import tkinter as tk
 from tkinter import messagebox
 from database.json_database import JSONDatabase
-from tk_helpers import (
-    blue_button, section_title, form_field,
-    BG_WHITE, FG_DARK, FG_MEDIUM, FG_LIGHT,
-    FONT_TITLE, FONT_SUBTITLE, FONT_BODY, FONT_BOLD, FONT_SMALL,
-)
+from tk_helpers import *
 
 
 class Settings:
-    """Late-fee configuration storage."""
+    # Store and persist the late-fee configuration.
 
     def __init__(self, database=None):
         self.db = database or JSONDatabase()
@@ -33,7 +29,7 @@ class Settings:
 
 
 class SettingsPage:
-    """Tkinter page for editing system settings."""
+    # Provide the Tkinter page for editing system settings.
 
     def __init__(self, parent, settings):
         self.parent = parent
@@ -62,11 +58,9 @@ class SettingsPage:
         tk.Label(panel,
                  text="This amount is charged for each day a vehicle is returned late.",
                  fg=FG_LIGHT, bg=BG_WHITE, wraplength=420,
-                 justify="left", font=FONT_SMALL).pack(
-            anchor="w", padx=20, pady=(4, 12))
+                 justify="left", font=FONT_SMALL).pack(anchor="w", padx=20, pady=(4, 12))
 
-        self.save_button = blue_button(
-            panel, "Save Settings", self.save_settings, 16)
+        self.save_button = blue_button(panel, "Save Settings", self.save_settings, 16)
         self.save_button.pack(anchor="w", padx=20, pady=(5, 18), ipady=5)
 
     def _load(self):
@@ -74,8 +68,7 @@ class SettingsPage:
             self.late_fee_entry.delete(0, "end")
             self.late_fee_entry.insert(0, str(self.settings.get_late_fee()))
         except Exception as e:
-            messagebox.showerror("Settings Error",
-                                 f"Unable to load settings:\n{e}")
+            messagebox.showerror("Settings Error",f"Unable to load settings:\n{e}")
 
     def save_settings(self):
         amount = self.late_fee_entry.get().strip()

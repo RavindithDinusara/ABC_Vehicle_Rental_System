@@ -1,9 +1,8 @@
-# Procedural V_Rental — linear search defined and used in this file
+# Procedural V_Rental 
 
-# ---------- LINEAR SEARCH HELPERS ----------
-
+#  LINEAR SEARCH HELPERS 
 def linear_search_exact(data, search_key, search_value):
-    """Find all records where search_key == search_value (case-insensitive)."""
+    # Find all records where search_key == search_value (case-insensitive).
     if not search_key or search_value is None:
         return []
     target = str(search_value).strip().casefold()
@@ -28,7 +27,7 @@ def linear_search_exact(data, search_key, search_value):
 
 
 def linear_search_contains(data, search_key, search_value):
-    """Find all records where search_key contains search_value (case-insensitive)."""
+    # Find all records where search_key contains search_value (case-insensitive).
     if not search_key:
         return []
     target = str(search_value).strip().casefold()
@@ -52,7 +51,7 @@ def linear_search_contains(data, search_key, search_value):
 
 
 def linear_search_any_field(data, fields, search_value):
-    """Find all records where ANY field contains search_value (case-insensitive)."""
+    # Find all records where ANY field contains search_value (case-insensitive).
     if not fields:
         return []
     target = str(search_value).strip().casefold()
@@ -95,7 +94,7 @@ vehicles = [
 VALID_VEHICLE_TYPES = ("Car", "SUV", "Van", "Motorcycle", "Truck")
 
 
-# ---------- HELPERS ----------
+#  HELPERS 
 
 def confirm(message):
     while True:
@@ -108,7 +107,7 @@ def confirm(message):
 
 
 def find_customer(customer_id):
-    """Return the matching customer dict, or None (uses linear search)."""
+    # Return the matching customer dict, or None (uses linear search).
     matches = linear_search_exact(customers, "customer_id", customer_id)
     if matches:
         return matches[0]
@@ -116,7 +115,7 @@ def find_customer(customer_id):
 
 
 def find_vehicle(registration_number):
-    """Return the matching vehicle dict, or None (uses linear search)."""
+    # Return the matching vehicle dict, or None (uses linear search).
     matches = linear_search_exact(vehicles, "registration_number", registration_number)
     if matches:
         return matches[0]
@@ -188,7 +187,7 @@ def validate_model(model):
             raise ValueError(f"Vehicle model contains an invalid character: {ch}")
 
 
-# ---------- CUSTOMER REGISTRATION ----------
+#  CUSTOMER REGISTRATION 
 
 def register_customer():
     print("\n========== CUSTOMER REGISTRATION ==========")
@@ -220,7 +219,7 @@ def register_customer():
         print(f"Registration error: {error}")
 
 
-# ---------- CUSTOMER UPDATE ----------
+#  CUSTOMER UPDATE 
 
 def update_customer():
     print("\n========== UPDATE CUSTOMER ==========")
@@ -258,7 +257,7 @@ def update_customer():
         print(f"Update error: {error}")
 
 
-# ---------- CUSTOMER DELETE ----------
+#  CUSTOMER DELETE 
 
 def delete_customer():
     print("\n========== DELETE CUSTOMER ==========")
@@ -286,7 +285,7 @@ def delete_customer():
         print(f"Delete error: {error}")
 
 
-# ---------- VEHICLE REGISTRATION ----------
+#  VEHICLE REGISTRATION 
 
 def register_vehicle():
     print("\n========== VEHICLE REGISTRATION ==========")
@@ -325,7 +324,7 @@ def register_vehicle():
         print(f"Registration error: {error}")
 
 
-# ---------- VEHICLE UPDATE ----------
+#  VEHICLE UPDATE 
 
 def update_vehicle():
     print("\n========== UPDATE VEHICLE ==========")
@@ -368,7 +367,7 @@ def update_vehicle():
         print(f"Update error: {error}")
 
 
-# ---------- VEHICLE DELETE ----------
+#  VEHICLE DELETE 
 
 def delete_vehicle():
     print("\n========== DELETE VEHICLE ==========")
@@ -394,7 +393,7 @@ def delete_vehicle():
         print(f"Delete error: {error}")
 
 
-# ---------- VEHICLE SEARCH ----------
+#  VEHICLE SEARCH 
 
 def search_vehicle():
     print("\n========== VEHICLE SEARCH ==========")
@@ -431,7 +430,7 @@ def search_vehicle():
         print(f"Status: {vehicle['status']}")
 
 
-# ---------- SEARCH AVAILABLE VEHICLES ----------
+#  SEARCH AVAILABLE VEHICLES 
 
 def search_available_vehicles():
     print("\n========== AVAILABLE VEHICLES ==========")
@@ -452,7 +451,7 @@ def search_available_vehicles():
         print(f"Status: {vehicle['status']}")
 
 
-# ---------- VEHICLE RENTAL ----------
+#  VEHICLE RENTAL 
 
 def rent_vehicle():
     print("\n========== RENT A VEHICLE ==========")
@@ -487,7 +486,7 @@ def rent_vehicle():
         print(f"Rental error: {error}")
 
 
-# ---------- VEHICLE RETURN ----------
+#  VEHICLE RETURN 
 
 def return_vehicle():
     print("\n========== RETURN A VEHICLE ==========")
@@ -517,7 +516,7 @@ def return_vehicle():
         print(f"Return error: {error}")
 
 
-# ---------- DISPLAY ALL VEHICLES ----------
+#  DISPLAY ALL VEHICLES 
 
 def display_vehicles():
     print("\n========== VEHICLE INVENTORY ==========")
@@ -537,7 +536,7 @@ def display_vehicles():
             print(f"Rented By: {vehicle['rented_by']}")
 
 
-# ---------- MAIN MENU ----------
+#  MAIN MENU 
 
 def main():
     while True:

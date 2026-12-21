@@ -2,19 +2,11 @@ import tkinter as tk
 from tkinter import messagebox
 from datetime import datetime, date
 from database.json_database import JSONDatabase
-from tk_helpers import (
-    HoverButton, PlaceholderEntry, ScrollableFrame,
-    blue_button, light_button, plain_field, section_title,
-    table_header, clear_children,
-    BG_WHITE, BG_MAIN, BG_HEADER_ROW, BG_ROW_SELECTED,
-    FG_DARK, FG_MEDIUM, FG_LIGHT, FG_MUTED, STATUS_AVAILABLE,
-    STATUS_RENTED, FONT_TITLE, FONT_SUBTITLE, FONT_BODY,
-    FONT_BOLD, FONT_SMALL_BOLD, BG_HOVER,
-)
+from tk_helpers import *
 
 
 class Rental:
-    """Rental records and business rules."""
+    # Manage rental records and their business rules.
 
     def __init__(self, database=None, vehicle=None, customer=None):
         self.db = database or JSONDatabase()
@@ -40,6 +32,7 @@ class Rental:
         return results
 
     def create_rental(self, customer_id, registration, rental_date, expected_return_date):
+        # Validate the rental and update the vehicle status when it is created.
         if not self.customer or not self.vehicle:
             raise RuntimeError("Required objects are not connected.")
         customer = self.customer.find_by_id(customer_id)
@@ -93,7 +86,7 @@ class Rental:
 
 
 class RentalPage:
-    """Tkinter page for creating rentals."""
+    # Provide the Tkinter page for creating rentals.
 
     def __init__(self, parent, customer, vehicle, rental):
         self.parent = parent
@@ -122,8 +115,7 @@ class RentalPage:
                  fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", padx=14, pady=(12, 8))
 
         self.customer_search = PlaceholderEntry(
-            panel, font=FONT_BODY,
-            placeholder="Search customer ID or name...")
+            panel, font=FONT_BODY,placeholder="Search customer ID or name...")
         self.customer_search.pack(fill="x", padx=14, ipady=5)
         self.customer_search.bind("<KeyRelease>", self._on_customer_search)
 
@@ -141,8 +133,7 @@ class RentalPage:
         tk.Label(panel, text="2. Select Available Vehicle", font=FONT_SUBTITLE,
                  fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", padx=14, pady=(12, 8))
 
-        self.vehicle_search = PlaceholderEntry(
-            panel, font=FONT_BODY,
+        self.vehicle_search = PlaceholderEntry(panel, font=FONT_BODY,
             placeholder="Search registration or model...")
         self.vehicle_search.pack(fill="x", padx=14, ipady=5)
         self.vehicle_search.bind("<KeyRelease>", self._on_vehicle_search)
@@ -150,8 +141,7 @@ class RentalPage:
         self.vehicle_results = ScrollableFrame(panel, bg=BG_WHITE, height=85)
         self.vehicle_results.pack(fill="x", padx=14, pady=8)
 
-        self.vehicle_details = tk.Label(
-            panel, text="No vehicle selected.", font=FONT_BODY,
+        self.vehicle_details = tk.Label(panel, text="No vehicle selected.", font=FONT_BODY,
             fg=FG_LIGHT, bg=BG_WHITE, justify="left", anchor="w")
         self.vehicle_details.pack(fill="x", padx=14, pady=(0, 12))
 
@@ -162,10 +152,8 @@ class RentalPage:
 
         fields = tk.Frame(form, bg=BG_WHITE)
         fields.pack(fill="x", padx=12, pady=(0, 8))
-        self.rental_date = plain_field(fields, "Rental Date",
-                                        date.today().isoformat())
-        self.expected_return = plain_field(fields, "Expected Return Date",
-                                            date.today().isoformat())
+        self.rental_date = plain_field(fields, "Rental Date",date.today().isoformat())
+        self.expected_return = plain_field(fields, "Expected Return Date",date.today().isoformat())
 
         actions = tk.Frame(form, bg=BG_WHITE)
         actions.pack(fill="x", padx=18, pady=(8, 14))
@@ -190,7 +178,7 @@ class RentalPage:
         self.rows_frame = ScrollableFrame(records, bg=BG_WHITE, height=190)
         self.rows_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10))
 
-    # ---------- Search events ----------
+    #  Search events 
     def _on_customer_search(self, event=None):
         self.selected_customer = None
         self.customer_details.configure(text="No customer selected.", fg=FG_LIGHT)
