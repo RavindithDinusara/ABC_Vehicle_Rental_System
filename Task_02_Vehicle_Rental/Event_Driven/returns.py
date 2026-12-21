@@ -1,10 +1,77 @@
+# Returns module — linear search defined and used in this file
+
 from datetime import datetime, date
 import tkinter as tk
 from tkinter import ttk, messagebox
-from tk_helpers import HoverButton, PlaceholderEntry, ScrollableFrame, setup_styles
+from tk_helpers import (
+    HoverButton, PlaceholderEntry, ScrollableFrame,
+    blue_button, section_title, plain_field, clear_children,
+    BG_WHITE, BG_MAIN, FG_DARK, FG_MEDIUM, FG_LIGHT, FG_MUTED,
+    FONT_TITLE, FONT_SUBTITLE, FONT_BODY, FONT_BOLD, FONT_LARGE_VALUE,
+)
+
+
+# ---------- LINEAR SEARCH HELPERS ----------
+
+def linear_search_exact(data, search_key, search_value):
+    """Find all records where search_key == search_value (case-insensitive)."""
+    if not search_key or search_value is None:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            if isinstance(record, dict):
+                raw = record.get(search_key, "")
+            else:
+                raw = getattr(record, search_key, "")
+            if raw is None:
+                continue
+            current = str(raw).strip().casefold()
+            if current and current == target:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+def linear_search_any_field(data, fields, search_value):
+    """Find all records where ANY field contains search_value (case-insensitive)."""
+    if not fields:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            matched = False
+            for field in fields:
+                if isinstance(record, dict):
+                    raw = record.get(field, "")
+                else:
+                    raw = getattr(record, field, "")
+                if raw is None:
+                    continue
+                if target in str(raw).casefold():
+                    matched = True
+                    break
+            if matched:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+# ---------- RETURN DOMAIN ----------
 
 class Return:
-    #Vehicle return functions
+    """Vehicle return logic."""
+
     def __init__(self, rental, vehicle, settings):
         self.rental = rental
         self.vehicle = vehicle
@@ -19,28 +86,28 @@ class Return:
     def process_return(self, registration, actual_return_date):
         registration = str(registration).strip().upper()
 
-        # Locate the active rental matching this registration
-        rental = next(
-            (item for item in self.rental.rentals
-             if item.get("registration_number", "").upper() == registration
-             and item.get("status") == "Rented"),
-            None,
-        )
+        # Uses linear search to find rentals matching this registration
+        candidates = linear_search_exact(self.rental.rentals,
+                                          "registration_number", registration)
+        rental = None
+        for item in candidates:
+            if item.get("status") == "Rented":
+                rental = item
+                break
         if not rental:
             raise ValueError("No active rental found for this vehicle.")
-        # Parse all three dates involved
-        try:
-            actual_date = datetime.strptime(actual_return_date, "%Y-%m-%d").date()
-            rental_date = datetime.strptime(rental["rental_date"], "%Y-%m-%d").date()
-            expected_date = datetime.strptime(rental["expected_return_date"], "%Y-%m-%d").date()
-        except (ValueError, KeyError) as error:
-            raise ValueError("Invalid rental or return date.") from error
 
-        if actual_date < rental_date:
+        try:
+            actual = datetime.strptime(actual_return_date, "%Y-%m-%d").date()
+            rdate = datetime.strptime(rental["rental_date"], "%Y-%m-%d").date()
+            exp = datetime.strptime(rental["expected_return_date"], "%Y-%m-%d").date()
+        except (ValueError, KeyError) as e:
+            raise ValueError("Invalid rental or return date.") from e
+
+        if actual < rdate:
             raise ValueError("Return date cannot be before rental date.")
 
-        # Compute late fee from settings
-        late_days = max(0, (actual_date - expected_date).days)
+        late_days = max(0, (actual - exp).days)
         late_fee = late_days * self.settings.get_late_fee()
 
         rental["actual_return_date"] = actual_return_date
@@ -49,11 +116,9 @@ class Return:
         rental["total_fee"] = float(rental["rental_fee"]) + late_fee
         rental["status"] = "Returned"
 
-        # Release the vehicle back to available status
         vehicle = self.vehicle.find_by_registration(registration)
         if not vehicle:
             raise ValueError("Vehicle record not found.")
-
         vehicle.update({
             "status": "Available",
             "rented_by": None,
@@ -65,181 +130,154 @@ class Return:
         self.rental.db.save_rentals(self.rental.rentals)
         return rental
 
+
+# ---------- RETURN PAGE ----------
+
 class ReturnPage:
-    #Tkinter page 
+    """Tkinter page for vehicle returns."""
+
     def __init__(self, parent, returns, settings):
         self.parent = parent
         self.returns = returns
         self.settings = settings
         self.selected_rental = None
-        self.search_results = []
-        self.create_interface()
-        self.load_active_rentals()
-        self.load_completed_returns()
+        self._build()
+        self._load_active()
+        self._load_completed()
 
-    def create_interface(self):
-        self.parent.grid_columnconfigure(0, weight=1)
-        self.parent.grid_rowconfigure(1, weight=1)
-        self.create_search_section()
-        self.create_return_section()
-        self.create_records_section()
+    def _build(self):
+        top = tk.Frame(self.parent, bg=BG_MAIN)
+        top.pack(fill="x", pady=8)
+        self._build_search_panel(top)
+        self._build_return_panel(top)
+        self._build_records()
 
-    def create_search_section(self):
-        panel = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        panel.grid(row=0, column=0, sticky="nsew", padx=(22, 7), pady=8)
-        panel.grid_columnconfigure(0, weight=1)
+    def _build_search_panel(self, parent):
+        panel = tk.Frame(parent, bg=BG_WHITE)
+        panel.pack(side="left", fill="both", expand=True, padx=(22, 7))
 
-        tk.Label(panel, text="Find an Active Rental",
-                 font=("Segoe UI", 13, "bold"),
-                 fg="black", bg="#FFFFFF").grid(
-            row=0, column=0, sticky="w", padx=16, pady=(14, 8))
+        tk.Label(panel, text="Find an Active Rental", font=FONT_TITLE,
+                 fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", padx=16, pady=(14, 8))
 
-        self.search_entry = PlaceholderEntry(panel, font=("Segoe UI", 9),
-            placeholder="Search by registration number or vehicle model...")
-        self.search_entry.grid(row=1, column=0, sticky="ew",padx=16, pady=(0, 10), ipady=5)
-        self.search_entry.bind("<KeyRelease>", self.search_rentals)
+        self.search_entry = PlaceholderEntry(
+            panel, font=FONT_BODY,
+            placeholder="Search by registration, model or customer...")
+        self.search_entry.pack(fill="x", padx=16, pady=(0, 10), ipady=5)
+        self.search_entry.bind("<KeyRelease>", self._on_search)
 
-        tk.Label(panel, text="Matching active rentals",font=("Segoe UI", 8, "bold"),
-                 fg="#475569", bg="#FFFFFF").grid(
-            row=2, column=0, sticky="w", padx=16, pady=(0, 4))
+        tk.Label(panel, text="Matching active rentals",
+                 font=FONT_BOLD, fg=FG_MEDIUM, bg=BG_WHITE).pack(
+            anchor="w", padx=16, pady=(0, 4))
 
-        self.search_results_frame = ScrollableFrame(panel, bg="#FFFFFF", height=105)
-        self.search_results_frame.grid(row=3, column=0, sticky="ew",padx=16, pady=(0, 14))
-        self.search_results_frame.grid_columnconfigure(0, weight=1)
+        self.search_results = ScrollableFrame(panel, bg=BG_WHITE, height=105)
+        self.search_results.pack(fill="x", padx=16, pady=(0, 14))
 
-    def create_return_section(self):
-        self.return_panel = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        self.return_panel.grid(row=0, column=1, sticky="nsew",padx=(7, 22), pady=8)
-        self.return_panel.grid_columnconfigure(0, weight=1)
+    def _build_return_panel(self, parent):
+        panel = tk.Frame(parent, bg=BG_WHITE)
+        panel.pack(side="left", fill="both", expand=True, padx=(7, 22))
 
-        self.parent.grid_columnconfigure(0, weight=1)
-        self.parent.grid_columnconfigure(1, weight=1)
-
-        tk.Label(self.return_panel, text="Return Details",font=("Segoe UI", 13, "bold"),
-                 fg="black", bg="#FFFFFF").grid(
-            row=0, column=0, sticky="w", padx=16, pady=(14, 10))
+        tk.Label(panel, text="Return Details", font=FONT_TITLE,
+                 fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", padx=16, pady=(14, 10))
 
         self.details_label = tk.Label(
-            self.return_panel,
-            text="Search and select an active rental to view its details.",
-            justify="left", anchor="w", fg="gray", bg="#FFFFFF",
-            font=("Segoe UI", 9))
-        self.details_label.grid(row=1, column=0, sticky="ew", padx=16, pady=6)
+            panel, text="Search and select an active rental.",
+            justify="left", anchor="w", fg=FG_LIGHT, bg=BG_WHITE,
+            font=FONT_BODY)
+        self.details_label.pack(fill="x", padx=16, pady=6)
 
-        date_frame = tk.Frame(self.return_panel, bg="#FFFFFF")
-        date_frame.grid(row=2, column=0, sticky="ew", padx=16, pady=10)
-        date_frame.grid_columnconfigure(1, weight=1)
-
-        tk.Label(date_frame, text="Actual Return Date",
-                 font=("Segoe UI", 9, "bold"),
-                 fg="black", bg="#FFFFFF").grid(row=0, column=0, sticky="w", padx=(0, 12))
-
-        self.actual_return_entry = tk.Entry(date_frame, width=18,
-                                            font=("Segoe UI", 9),
-                                            relief="solid", bd=1)
-        self.actual_return_entry.grid(row=0, column=1, sticky="w", ipady=5)
-        self.actual_return_entry.insert(0, date.today().isoformat())
-        self.actual_return_entry.bind(
-            "<KeyRelease>", lambda event: self.update_fee_preview())
+        date_row = tk.Frame(panel, bg=BG_WHITE)
+        date_row.pack(fill="x", padx=16, pady=10)
+        self.actual_return = plain_field(date_row, "Actual Return Date",
+                                          date.today().isoformat())
+        self.actual_return.bind("<KeyRelease>",
+                                 lambda e: self._update_preview())
 
         self.preview_label = tk.Label(
-            self.return_panel,
-            text="Fee preview will appear after selecting a rental.",
-            justify="left", anchor="w", font=("Segoe UI", 11, "bold"),
-            fg="black", bg="#FFFFFF")
-        self.preview_label.grid(row=3, column=0, sticky="ew", padx=16, pady=6)
+            panel, text="Fee preview appears after selecting a rental.",
+            justify="left", anchor="w", font=FONT_LARGE_VALUE,
+            fg=FG_DARK, bg=BG_WHITE)
+        self.preview_label.pack(fill="x", padx=16, pady=6)
 
-        self.process_button = HoverButton(
-            self.return_panel, text="Process Vehicle Return",
-            bg="#2563EB", hover_color="#1D4ED8", fg="white",
-            font=("Segoe UI", 9), command=self.process_return,
-            state="disabled")
-        self.process_button.grid(row=4, column=0, sticky="w",
-                                 padx=16, pady=(10, 16), ipady=6)
+        self.process_button = blue_button(
+            panel, "Process Vehicle Return", self.process_return, 20)
+        self.process_button.configure(state="disabled")
+        self.process_button.pack(anchor="w", padx=16, pady=(10, 16), ipady=6)
 
-    def create_records_section(self):
-        records = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        records.grid(row=1, column=0, columnspan=2, sticky="nsew",
-                     padx=22, pady=8)
-        records.grid_columnconfigure(0, weight=1)
-        records.grid_rowconfigure(0, weight=1)
+    def _build_records(self):
+        records = tk.Frame(self.parent, bg=BG_WHITE)
+        records.pack(fill="both", expand=True, padx=22, pady=8)
 
-        self.records_tab = ttk.Notebook(records)
-        self.records_tab.grid(row=0, column=0, sticky="nsew", padx=10, pady=10)
+        self.tabs = ttk.Notebook(records)
+        self.tabs.pack(fill="both", expand=True, padx=10, pady=10)
 
-        active_tab = tk.Frame(self.records_tab, bg="#FFFFFF")
-        completed_tab = tk.Frame(self.records_tab, bg="#FFFFFF")
-        self.records_tab.add(active_tab, text="Active Rentals")
-        self.records_tab.add(completed_tab, text="Completed Returns")
+        active_tab = tk.Frame(self.tabs, bg=BG_WHITE)
+        completed_tab = tk.Frame(self.tabs, bg=BG_WHITE)
+        self.tabs.add(active_tab, text="Active Rentals")
+        self.tabs.add(completed_tab, text="Completed Returns")
 
-        self.active_table = self.create_table(
+        self.active_table = self._make_table(
             active_tab,
             ("rental_id", "registration", "vehicle", "customer",
              "rental_date", "expected_date", "rental_fee"),
             ("Rental ID", "Registration", "Vehicle", "Customer",
              "Rental Date", "Expected Return", "Rental Fee"))
 
-        self.completed_table = self.create_table(
+        self.completed_table = self._make_table(
             completed_tab,
             ("rental_id", "registration", "customer", "actual_date",
              "late_days", "late_fee", "total_fee"),
             ("Rental ID", "Registration", "Customer", "Actual Return",
              "Late Days", "Late Fee", "Total Fee"))
 
-    def create_table(self, parent, columns, headings):
-        container = tk.Frame(parent, bg="#FFFFFF")
+    def _make_table(self, parent, columns, headings):
+        container = tk.Frame(parent, bg=BG_WHITE)
         container.pack(fill="both", expand=True, padx=5, pady=5)
-        container.grid_rowconfigure(0, weight=1)
-        container.grid_columnconfigure(0, weight=1)
-        # Configure the shared ttk styles once, from tk_helpers.
-        setup_styles()
-
-        table = ttk.Treeview(container, columns=columns,show="headings", height=7)
+        table = ttk.Treeview(container, columns=columns,
+                             show="headings", height=7)
         for column, heading in zip(columns, headings):
             table.heading(column, text=heading)
             table.column(column, width=115, minwidth=85, anchor="center")
-
-        vertical = ttk.Scrollbar(container, orient="vertical",command=table.yview)
-        horizontal = ttk.Scrollbar(container, orient="horizontal",command=table.xview)
-        table.configure(yscrollcommand=vertical.set,xscrollcommand=horizontal.set)
-        table.grid(row=0, column=0, sticky="nsew")
-        vertical.grid(row=0, column=1, sticky="ns")
-        horizontal.grid(row=1, column=0, sticky="ew")
+        vsb = ttk.Scrollbar(container, orient="vertical", command=table.yview)
+        hsb = ttk.Scrollbar(container, orient="horizontal", command=table.xview)
+        table.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        table.pack(side="top", fill="both", expand=True)
+        vsb.pack(side="right", fill="y")
+        hsb.pack(side="bottom", fill="x")
         return table
 
-    def search_rentals(self, event=None):
-        keyword = self.search_entry.get().strip().casefold()
-        for widget in self.search_results_frame.winfo_children():
-            widget.destroy()
-        self.search_results = self.returns.get_active_rentals()
+    def _on_search(self, event=None):
+        keyword = self.search_entry.get().strip()
+        clear_children(self.search_results)
         if not keyword:
             return
-        matches = [
-            r for r in self.search_results
-            if keyword in r.get("registration_number", "").casefold()
-            or keyword in r.get("vehicle_model", "").casefold()
-            or keyword in r.get("customer_name", "").casefold()
-            or keyword in r.get("customer_id", "").casefold()
-        ]
-        if not matches:
-            tk.Label(self.search_results_frame,text="No matching active rentals found.",
-                     fg="gray", bg="#FFFFFF",
-                     font=("Segoe UI", 9)).grid(row=0, column=0, sticky="w", padx=8, pady=8)
-            return
-        for index, rental in enumerate(matches):
-            text = (f"{rental.get('registration_number', '')}  |  "
-                    f"{rental.get('vehicle_model', '')}  |  "
-                    f"{rental.get('customer_name', '')}  |  "
-                    f"Expected: {rental.get('expected_return_date', '')}")
-            HoverButton(
-                self.search_results_frame,
-                text=text, anchor="w", justify="left",
-                bg="#FFFFFF", hover_color="#F1F5F9", fg="black",
-                font=("Segoe UI", 9),
-                command=lambda selected=rental: self.select_rental(selected),
-            ).grid(row=index, column=0, sticky="ew", padx=5, pady=2, ipady=3)
 
-    def select_rental(self, rental):
+        active = self.returns.get_active_rentals()
+
+        # Uses linear search across four fields
+        matches = linear_search_any_field(
+            active,
+            ["registration_number", "vehicle_model", "customer_name", "customer_id"],
+            keyword,
+        )
+
+        if not matches:
+            tk.Label(self.search_results, text="No matching active rentals.",
+                     fg=FG_LIGHT, bg=BG_WHITE, font=FONT_BODY).pack(pady=8)
+            return
+
+        for r in matches:
+            text = (f"{r.get('registration_number', '')}  |  "
+                    f"{r.get('vehicle_model', '')}  |  "
+                    f"{r.get('customer_name', '')}  |  "
+                    f"Expected: {r.get('expected_return_date', '')}")
+            HoverButton(self.search_results, text=text,
+                        anchor="w", justify="left",
+                        bg=BG_WHITE, hover_color="#F1F5F9", fg=FG_DARK,
+                        font=FONT_BODY,
+                        command=lambda item=r: self._select_rental(item)
+                        ).pack(fill="x", padx=5, pady=2, ipady=3)
+
+    def _select_rental(self, rental):
         self.selected_rental = rental
         self.details_label.configure(
             text=(f"Vehicle: {rental.get('vehicle_model', '')}\n"
@@ -249,92 +287,89 @@ class ReturnPage:
                   f"Rental Date: {rental.get('rental_date', '')}\n"
                   f"Expected Return: {rental.get('expected_return_date', '')}\n"
                   f"Daily Rate: LKR {float(rental.get('daily_rate', 0)):,.2f}\n"
-                  f"Original Rental Fee: LKR {float(rental.get('rental_fee', 0)):,.2f}"),
-            fg="black")
+                  f"Original Fee: LKR {float(rental.get('rental_fee', 0)):,.2f}"),
+            fg=FG_DARK)
         self.process_button.configure(state="normal")
-        self.update_fee_preview()
+        self._update_preview()
 
-    def update_fee_preview(self):
+    def _update_preview(self):
         if not self.selected_rental:
             return
         try:
-            actual = datetime.strptime(self.actual_return_entry.get().strip(), "%Y-%m-%d").date()
-            expected = datetime.strptime(self.selected_rental["expected_return_date"], "%Y-%m-%d").date()
-            rental_date = datetime.strptime(self.selected_rental["rental_date"], "%Y-%m-%d").date()
-
-            if actual < rental_date:
+            actual = datetime.strptime(
+                self.actual_return.get().strip(), "%Y-%m-%d").date()
+            exp = datetime.strptime(
+                self.selected_rental["expected_return_date"], "%Y-%m-%d").date()
+            rdate = datetime.strptime(
+                self.selected_rental["rental_date"], "%Y-%m-%d").date()
+            if actual < rdate:
                 self.preview_label.configure(
-                    text="Invalid return date: date cannot be before rental date.")
+                    text="Invalid return date: before rental date.")
                 return
-
-            late_days = max(0, (actual - expected).days)
-            late_rate = self.settings.get_late_fee()
-            late_fee = late_days * late_rate
-            rental_fee = float(self.selected_rental.get("rental_fee", 0))
-            total = rental_fee + late_fee
+            late_days = max(0, (actual - exp).days)
+            late_fee = late_days * self.settings.get_late_fee()
+            total = float(self.selected_rental.get("rental_fee", 0)) + late_fee
             self.preview_label.configure(
                 text=(f"Late Days: {late_days}     |     "
                       f"Late Fee: LKR {late_fee:,.2f}     |     "
-                      f"Total Fee: LKR {total:,.2f}"))
+                      f"Total: LKR {total:,.2f}"))
         except (ValueError, KeyError, TypeError):
-            self.preview_label.configure(text="Enter a valid return date using YYYY-MM-DD.")
+            self.preview_label.configure(
+                text="Enter a valid return date using YYYY-MM-DD.")
 
     def process_return(self):
         if not self.selected_rental:
-            messagebox.showwarning("No Rental Selected","Please select an active rental first.")
+            messagebox.showwarning("No Rental", "Select an active rental first.")
             return
-        actual_date = self.actual_return_entry.get().strip()
+        date_str = self.actual_return.get().strip()
         if not messagebox.askyesno(
-            "Confirm Vehicle return",
-            ("Are you sure want to return ?\n\n"
-             f"Vehicle:{self.selected_rental.get('vehicle_model', '')}\n"
-             f"Registration:{self.selected_rental.get('registration_number', '')}\n"
-             f"Customer: {self.selected_rental.get('customer_name', '')}\n"
-             f"Actual Return Date: {actual_date}\n\n")):
+            "Confirm Vehicle Return",
+            f"Return {self.selected_rental.get('vehicle_model', '')} "
+            f"({self.selected_rental.get('registration_number', '')})?"):
             return
         try:
-            result = self.returns.process_return(self.selected_rental["registration_number"], actual_date)
+            result = self.returns.process_return(
+                self.selected_rental["registration_number"], date_str)
             messagebox.showinfo(
                 "Return Completed",
-                ("Vehicle return processed successfully.\n\n"
-                 f"Registration: {result['registration_number']}\n"
-                 f"Late Days: {result['late_days']}\n"
-                 f"Late Fee: LKR {result['late_fee']:,.2f}\n"
-                 f"Total Fee: LKR {result['total_fee']:,.2f}"))
+                f"Registration: {result['registration_number']}\n"
+                f"Late Days: {result['late_days']}\n"
+                f"Late Fee: LKR {result['late_fee']:,.2f}\n"
+                f"Total: LKR {result['total_fee']:,.2f}")
             self.selected_rental = None
             self.details_label.configure(
-                text="Search and select an active rental to view its details.",
-                fg="gray")
-            self.preview_label.configure(text="Fee preview will appear after selecting a rental.")
+                text="Search and select an active rental.", fg=FG_LIGHT)
+            self.preview_label.configure(
+                text="Fee preview appears after selecting a rental.")
             self.process_button.configure(state="disabled")
-            self.load_active_rentals()
-            self.load_completed_returns()
-            self.search_rentals()
-        except (ValueError, RuntimeError, KeyError, TypeError) as error:
-            messagebox.showerror("Return Error", str(error))
+            self._load_active()
+            self._load_completed()
+            self._on_search()
+        except (ValueError, RuntimeError, KeyError, TypeError) as e:
+            messagebox.showerror("Return Error", str(e))
 
-    def load_active_rentals(self):
+    def _load_active(self):
         for item in self.active_table.get_children():
             self.active_table.delete(item)
-        for rental in self.returns.get_active_rentals():
+        for r in self.returns.get_active_rentals():
             self.active_table.insert("", "end", values=(
-                rental.get("rental_id", ""),
-                rental.get("registration_number", ""),
-                rental.get("vehicle_model", ""),
-                rental.get("customer_name", ""),
-                rental.get("rental_date", ""),
-                rental.get("expected_return_date", ""),
-                f"LKR {float(rental.get('rental_fee', 0)):,.2f}"))
+                r.get("rental_id", ""),
+                r.get("registration_number", ""),
+                r.get("vehicle_model", ""),
+                r.get("customer_name", ""),
+                r.get("rental_date", ""),
+                r.get("expected_return_date", ""),
+                f"LKR {float(r.get('rental_fee', 0)):,.2f}"))
 
-    def load_completed_returns(self):
+    def _load_completed(self):
         for item in self.completed_table.get_children():
             self.completed_table.delete(item)
-        for rental in self.returns.get_completed_rentals():
+        for r in self.returns.get_completed_rentals():
             self.completed_table.insert("", "end", values=(
-                rental.get("rental_id", ""),
-                rental.get("registration_number", ""),
-                rental.get("customer_name", ""),
-                rental.get("actual_return_date", ""),
-                rental.get("late_days", 0),
-                f"LKR {float(rental.get('late_fee', 0)):,.2f}",
-                f"LKR {float(rental.get('total_fee', 0)):,.2f}"))
+                r.get("rental_id", ""),
+                r.get("registration_number", ""),
+                r.get("customer_name", ""),
+                r.get("actual_return_date", ""),
+                r.get("late_days", 0),
+                f"LKR {float(r.get('late_fee', 0)):,.2f}",
+                f"LKR {float(r.get('total_fee', 0)):,.2f}"))

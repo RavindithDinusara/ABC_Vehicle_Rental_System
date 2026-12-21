@@ -1,61 +1,55 @@
-# Income domain: data + page in a single file.
 from datetime import datetime
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from tkcalendar import DateEntry
 from database.json_database import JSONDatabase
-from tk_helpers import HoverButton, setup_styles
+from tk_helpers import (
+    HoverButton, blue_button, gray_button, green_button,
+    clear_children,
+    BG_MAIN, BG_WHITE, BG_HEADER_ROW,
+    FG_DARK, FG_MEDIUM, FG_LIGHT, FG_WHITE,
+    CARD_BLUE, CARD_GREEN, CARD_ORANGE, CARD_PURPLE,
+    BTN_BLUE, BTN_BLUE_HOVER, BTN_GREEN,
+    FONT_TITLE, FONT_BODY, FONT_BOLD, FONT_LARGE_VALUE, FONT_SMALL,
+)
+
 
 class Income:
-    #Income report calculations
+    """Income report calculations."""
 
     def __init__(self, database=None):
         self.db = database or JSONDatabase()
 
     def generate_income_report(self, from_date, to_date):
-        # Both dates are required
         if not from_date or not to_date:
             raise ValueError("Please select both From Date and To Date.")
-
         try:
-            start_date = datetime.strptime(from_date, "%Y-%m-%d").date()
-            end_date = datetime.strptime(to_date, "%Y-%m-%d").date()
-        except ValueError as error:
-            raise ValueError(
-                "Please enter valid dates in YYYY-MM-DD format.") from error
-
-        if start_date > end_date:
+            start = datetime.strptime(from_date, "%Y-%m-%d").date()
+            end = datetime.strptime(to_date, "%Y-%m-%d").date()
+        except ValueError as e:
+            raise ValueError("Please enter valid dates.") from e
+        if start > end:
             raise ValueError("From date cannot be later than To date.")
 
         rentals = self.db.load_rentals()
-
         transactions = []
-        total_rental_income = 0.0
-        total_late_fee = 0.0
+        total_rental = 0.0
+        total_late = 0.0
 
         for rental in rentals:
-            # Only completed rentals count as received income
             if rental.get("status") != "Returned":
                 continue
-
-            actual_return_date = rental.get("actual_return_date")
-            if not actual_return_date:
+            actual = rental.get("actual_return_date")
+            if not actual:
                 continue
-
             try:
-                return_date = datetime.strptime(
-                    actual_return_date, "%Y-%m-%d").date()
+                returned = datetime.strptime(actual, "%Y-%m-%d").date()
             except ValueError:
                 continue
-
-            # Include both boundary dates
-            if not start_date <= return_date <= end_date:
+            if not start <= returned <= end:
                 continue
-
-            rental_income = float(rental.get("rental_fee", 0.0))
+            rental_fee = float(rental.get("rental_fee", 0.0))
             late_fee = float(rental.get("late_fee", 0.0))
-            total_income = rental_income + late_fee
-
             transactions.append({
                 "rental_id": rental.get("rental_id", ""),
                 "customer_id": rental.get("customer_id", ""),
@@ -63,14 +57,15 @@ class Income:
                 "registration_number": rental.get("registration_number", ""),
                 "vehicle_model": rental.get("vehicle_model", ""),
                 "rental_date": rental.get("rental_date", ""),
-                "actual_return_date": actual_return_date,
-                "rental_income": rental_income,
+                "actual_return_date": actual,
+                "rental_income": rental_fee,
                 "late_fee": late_fee,
-                "total_income": total_income,
+                "total_income": rental_fee + late_fee,
             })
-            total_rental_income += rental_income
-            total_late_fee += late_fee
+            total_rental += rental_fee
+            total_late += late_fee
 
+        # Sort by actual_return_date
         transactions.sort(key=lambda item: item["actual_return_date"])
 
         return {
@@ -78,119 +73,94 @@ class Income:
             "to_date": to_date,
             "transactions": transactions,
             "total_transactions": len(transactions),
-            "total_rental_income": total_rental_income,
-            "total_late_fee": total_late_fee,
-            "total_income": total_rental_income + total_late_fee,
+            "total_rental_income": total_rental,
+            "total_late_fee": total_late,
+            "total_income": total_rental + total_late,
         }
 
+
 class IncomePage:
-    #Tkinter page 
+    """Tkinter page for income reports."""
+
     def __init__(self, parent, income, pdf_generator):
         self.parent = parent
         self.income = income
         self.pdf_generator = pdf_generator
         self.current_report = None
         self.pdf_path = None
-        self.create_interface()
+        self._build()
 
-    def create_interface(self):
-        self.parent.grid_columnconfigure(0, weight=1)
-        self.create_filter_section()
-        self.create_summary_section()
-        self.create_transaction_section()
-        self.create_actions_section()
+    def _build(self):
+        self._build_filter()
+        self._build_summary()
+        self._build_transactions()
+        self._build_actions()
 
-    def create_filter_section(self):
-        filter_frame = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        filter_frame.grid(row=1, column=0, sticky="ew", padx=8, pady=8)
-        filter_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
+    def _build_filter(self):
+        frame = tk.Frame(self.parent, bg=BG_WHITE)
+        frame.pack(fill="x", padx=8, pady=8)
 
-        tk.Label(filter_frame, text="REPORT PERIOD",
-                 font=("Segoe UI", 10, "bold"),
-                 fg="#17243A", bg="#FFFFFF").grid(
-            row=0, column=0, columnspan=4, sticky="w",
-            padx=16, pady=(12, 8))
+        tk.Label(frame, text="REPORT PERIOD", font=FONT_BOLD,
+                 fg=FG_DARK, bg=BG_WHITE).pack(anchor="w", padx=16, pady=(12, 8))
 
-        tk.Label(filter_frame, text="From Date",
-                 font=("Segoe UI", 9, "bold"),
-                 fg="#475569", bg="#FFFFFF").grid(
-            row=1, column=0, sticky="w", padx=16)
-        self.from_date = DateEntry(filter_frame, width=15,
-                                   date_pattern="yyyy-mm-dd",
-                                   background="#2864D7", foreground="white",
-                                   borderwidth=2, font=("Segoe UI", 9))
-        self.from_date.grid(row=2, column=0, sticky="w",
-                            padx=16, pady=(4, 14))
+        row = tk.Frame(frame, bg=BG_WHITE)
+        row.pack(fill="x", padx=16, pady=(0, 14))
 
-        tk.Label(filter_frame, text="To Date",
-                 font=("Segoe UI", 9, "bold"),
-                 fg="#475569", bg="#FFFFFF").grid(
-            row=1, column=1, sticky="w", padx=16)
-        self.to_date = DateEntry(filter_frame, width=15,
-                                 date_pattern="yyyy-mm-dd",
-                                 background="#2864D7", foreground="white",
-                                 borderwidth=2, font=("Segoe UI", 9))
-        self.to_date.grid(row=2, column=1, sticky="w",
-                          padx=16, pady=(4, 14))
+        tk.Label(row, text="From Date", font=FONT_BOLD,
+                 fg=FG_MEDIUM, bg=BG_WHITE).pack(anchor="w")
+        self.from_date = DateEntry(row, width=15, date_pattern="yyyy-mm-dd",
+                                    background=BTN_BLUE, foreground=FG_WHITE,
+                                    borderwidth=2, font=FONT_BODY)
+        self.from_date.pack(side="left", padx=(0, 16))
 
-        self.generate_button = HoverButton(
-            filter_frame, text="Generate Report", width=16,
-            font=("Segoe UI", 10, "bold"),
-            bg="#2864D7", hover_color="#1D4FB0", fg="white",
-            command=self.generate_report)
-        self.generate_button.grid(row=2, column=2, padx=16,
-                                  pady=(4, 14), sticky="w", ipady=5)
+        tk.Label(row, text="To Date", font=FONT_BOLD,
+                 fg=FG_MEDIUM, bg=BG_WHITE).pack(anchor="w")
+        self.to_date = DateEntry(row, width=15, date_pattern="yyyy-mm-dd",
+                                  background=BTN_BLUE, foreground=FG_WHITE,
+                                  borderwidth=2, font=FONT_BODY)
+        self.to_date.pack(side="left", padx=(0, 16))
 
-        HoverButton(filter_frame, text="Reset", width=10,
-                    bg="#64748B", hover_color="#475569", fg="white",
-                    font=("Segoe UI", 9),
-                    command=self.reset_report).grid(
-            row=2, column=3, padx=16, pady=(4, 14), sticky="w", ipady=5)
+        HoverButton(row, text="Generate Report", width=16,
+                    font=FONT_BOLD, bg=BTN_BLUE, hover_color=BTN_BLUE_HOVER,
+                    fg=FG_WHITE, command=self.generate_report
+                    ).pack(side="left", padx=(0, 10), ipady=5)
 
-    def create_summary_section(self):
-        summary_frame = tk.Frame(self.parent, bg="#F4F6FA")
-        summary_frame.grid(row=2, column=0, sticky="ew", padx=8, pady=8)
-        summary_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
+        gray_button(row, "Reset", self.reset_report, 10).pack(side="left", ipady=5)
 
-        self.summary_values = {}
+    def _build_summary(self):
+        frame = tk.Frame(self.parent, bg=BG_MAIN)
+        frame.pack(fill="x", padx=8, pady=8)
+
         cards = [
-            ("Total Income", "LKR 0.00", "#E8F1FF", "#2864D7"),
-            ("Rental Income", "LKR 0.00", "#E8F7EF", "#16834A"),
-            ("Late Fee Income", "LKR 0.00", "#FFF4E5", "#D97706"),
-            ("Completed Rentals", "0", "#F0EBFF", "#7952B3"),
+            ("Total Income", "LKR 0.00", CARD_BLUE, "#2864D7"),
+            ("Rental Income", "LKR 0.00", CARD_GREEN, "#16834A"),
+            ("Late Fee Income", "LKR 0.00", CARD_ORANGE, "#D97706"),
+            ("Completed Rentals", "0", CARD_PURPLE, "#7952B3"),
         ]
-        for index, (title, value, background, accent) in enumerate(cards):
-            card = tk.Frame(summary_frame, bg=background, bd=0, height=95)
-            card.grid(row=0, column=index, sticky="nsew", padx=5)
+        self.summary_values = {}
+        for title, value, bg, accent in cards:
+            card = tk.Frame(frame, bg=bg, height=95)
+            card.pack(side="left", fill="x", expand=True, padx=5)
             card.pack_propagate(False)
-            tk.Label(card, text=title, font=("Segoe UI", 9, "bold"),
-                     fg="#475569", bg=background).pack(
-                anchor="w", padx=14, pady=(14, 6))
-            value_label = tk.Label(card, text=value,
-                                   font=("Segoe UI", 14, "bold"),
-                                   fg=accent, bg=background)
-            value_label.pack(anchor="w", padx=14)
-            self.summary_values[title] = value_label
+            tk.Label(card, text=title, font=FONT_BOLD, fg=FG_MEDIUM,
+                     bg=bg).pack(anchor="w", padx=14, pady=(14, 6))
+            lbl = tk.Label(card, text=value, font=FONT_LARGE_VALUE,
+                            fg=accent, bg=bg)
+            lbl.pack(anchor="w", padx=14)
+            self.summary_values[title] = lbl
 
-    def create_transaction_section(self):
-        section = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        section.grid(row=3, column=0, sticky="ew", padx=8, pady=8)
-        section.grid_columnconfigure(0, weight=1)
-
+    def _build_transactions(self):
+        section = tk.Frame(self.parent, bg=BG_WHITE)
+        section.pack(fill="both", expand=True, padx=8, pady=8)
         tk.Label(section, text="Income Transaction Details",
-                 font=("Segoe UI", 13, "bold"),
-                 fg="#17243A", bg="#FFFFFF").pack(
+                 font=FONT_TITLE, fg=FG_DARK, bg=BG_WHITE).pack(
             anchor="w", padx=16, pady=(12, 8))
 
-        table_frame = tk.Frame(section, bg="#FFFFFF")
-        table_frame.pack(fill="x", expand=True, padx=12, pady=(0, 12))
+        table_frame = tk.Frame(section, bg=BG_WHITE)
+        table_frame.pack(fill="both", expand=True, padx=12, pady=(0, 12))
 
         columns = ("rental_id", "customer", "vehicle", "registration",
                    "return_date", "rental_income", "late_fee", "total")
-
-        # Configure imported tk_helpers.
-        setup_styles()
-
         self.transaction_table = ttk.Treeview(
             table_frame, columns=columns, show="headings",
             height=9, style="Income.Treeview")
@@ -206,38 +176,33 @@ class IncomePage:
             "registration": 105, "return_date": 105,
             "rental_income": 115, "late_fee": 95, "total": 115,
         }
-        for column in columns:
-            self.transaction_table.heading(column, text=headings[column])
-            self.transaction_table.column(
-                column, width=widths[column], minwidth=75, anchor="center")
+        for col in columns:
+            self.transaction_table.heading(col, text=headings[col])
+            self.transaction_table.column(col, width=widths[col],
+                                           minwidth=75, anchor="center")
 
-        vertical_scroll = ttk.Scrollbar(table_frame, orient="vertical",
-                                        command=self.transaction_table.yview)
-        horizontal_scroll = ttk.Scrollbar(table_frame, orient="horizontal",
-                                          command=self.transaction_table.xview)
-        self.transaction_table.configure(
-            yscrollcommand=vertical_scroll.set,
-            xscrollcommand=horizontal_scroll.set)
-        self.transaction_table.grid(row=0, column=0, sticky="nsew")
-        vertical_scroll.grid(row=0, column=1, sticky="ns")
-        horizontal_scroll.grid(row=1, column=0, sticky="ew")
-        table_frame.grid_columnconfigure(0, weight=1)
+        vsb = ttk.Scrollbar(table_frame, orient="vertical",
+                            command=self.transaction_table.yview)
+        hsb = ttk.Scrollbar(table_frame, orient="horizontal",
+                            command=self.transaction_table.xview)
+        self.transaction_table.configure(yscrollcommand=vsb.set,
+                                          xscrollcommand=hsb.set)
+        self.transaction_table.pack(side="top", fill="both", expand=True)
+        vsb.pack(side="right", fill="y")
+        hsb.pack(side="bottom", fill="x")
 
-    def create_actions_section(self):
-        actions = tk.Frame(self.parent, bg="#F4F6FA")
-        actions.grid(row=4, column=0, sticky="ew", padx=8, pady=(8, 20))
+    def _build_actions(self):
+        actions = tk.Frame(self.parent, bg=BG_MAIN)
+        actions.pack(fill="x", padx=8, pady=(8, 20))
 
-        self.pdf_button = HoverButton(
-            actions, text="Generate & Save PDF", width=20,
-            font=("Segoe UI", 10, "bold"),
-            bg="#16834A", hover_color="#116638", fg="white",
-            command=self.generate_pdf, state="disabled")
+        self.pdf_button = green_button(
+            actions, "Generate & Save PDF", self.generate_pdf, 20)
+        self.pdf_button.configure(state="disabled")
         self.pdf_button.pack(side="left", padx=(0, 10), ipady=7)
 
         self.status_label = tk.Label(
-            actions,
-            text="Select a date range and generate a report.",
-            font=("Segoe UI", 9), fg="#64748B", bg="#F4F6FA")
+            actions, text="Select a date range and generate a report.",
+            font=FONT_BODY, fg=FG_LIGHT, bg=BG_MAIN)
         self.status_label.pack(side="right", padx=10)
 
     def generate_report(self):
@@ -247,15 +212,15 @@ class IncomePage:
             report = self.income.generate_income_report(start, end)
             self.current_report = report
             self.pdf_path = None
-            self.update_summary(report)
-            self.update_table(report)
+            self._update_summary(report)
+            self._update_table(report)
             self.pdf_button.configure(state="normal")
             self.status_label.configure(
                 text=f"{report['total_transactions']} completed transactions found.")
-        except Exception as error:
-            messagebox.showerror("Income Report Error", str(error))
+        except Exception as e:
+            messagebox.showerror("Income Report Error", str(e))
 
-    def update_summary(self, report):
+    def _update_summary(self, report):
         self.summary_values["Total Income"].configure(
             text=f"LKR {report['total_income']:,.2f}")
         self.summary_values["Rental Income"].configure(
@@ -265,42 +230,38 @@ class IncomePage:
         self.summary_values["Completed Rentals"].configure(
             text=str(report["total_transactions"]))
 
-    def update_table(self, report):
+    def _update_table(self, report):
         for item in self.transaction_table.get_children():
             self.transaction_table.delete(item)
-        for transaction in report["transactions"]:
+        for t in report["transactions"]:
             self.transaction_table.insert("", "end", values=(
-                transaction["rental_id"],
-                transaction["customer_name"],
-                transaction["vehicle_model"],
-                transaction["registration_number"],
-                transaction["actual_return_date"],
-                f"LKR {transaction['rental_income']:,.2f}",
-                f"LKR {transaction['late_fee']:,.2f}",
-                f"LKR {transaction['total_income']:,.2f}"))
+                t["rental_id"], t["customer_name"], t["vehicle_model"],
+                t["registration_number"], t["actual_return_date"],
+                f"LKR {t['rental_income']:,.2f}",
+                f"LKR {t['late_fee']:,.2f}",
+                f"LKR {t['total_income']:,.2f}"))
 
     def generate_pdf(self):
         if not self.current_report:
-            messagebox.showwarning("No Report","Please generate report first.")
+            messagebox.showwarning("No Report", "Generate a report first.")
             return
         from_date = self.current_report["from_date"]
         to_date = self.current_report["to_date"]
-        default_filename = f"ABC_Income_Report_{from_date}_to_{to_date}.pdf"
+        default_name = f"ABC_Income_Report_{from_date}_to_{to_date}.pdf"
         filepath = filedialog.asksaveasfilename(
             title="Save Income Report", defaultextension=".pdf",
-            initialfile=default_filename,
+            initialfile=default_name,
             filetypes=[("PDF Documents", "*.pdf"), ("All Files", "*.*")])
         if not filepath:
             return
         try:
-            saved_path = self.pdf_generator.generate(self.current_report, filepath)
-            self.pdf_path = saved_path
+            saved = self.pdf_generator.generate(self.current_report, filepath)
+            self.pdf_path = saved
             self.status_label.configure(text="PDF report saved successfully.")
-            messagebox.showinfo(
-                "PDF Saved Successfully",
-                f"Your income report has been saved to:\n\n{saved_path}")
-        except Exception as error:
-            messagebox.showerror("PDF Generation Error", str(error))
+            messagebox.showinfo("PDF Saved",
+                                f"Report saved to:\n\n{saved}")
+        except Exception as e:
+            messagebox.showerror("PDF Generation Error", str(e))
 
     def reset_report(self):
         self.current_report = None

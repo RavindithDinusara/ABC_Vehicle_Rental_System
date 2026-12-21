@@ -9,6 +9,7 @@ from dashboard import DashboardPage
 from window import Window
 from utils.income_pdf_generator import IncomePDFGenerator
 
+
 def main():
     # One shared JSON database instance for the whole app
     database = JSONDatabase()
@@ -40,6 +41,6 @@ def main():
     app.show_page("dashboard")
     app.mainloop()
 
-# entry point
+
 if __name__ == "__main__":
     main()

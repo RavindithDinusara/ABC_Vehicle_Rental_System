@@ -1,61 +1,119 @@
+# Customer module — linear search defined and used in this file
+
 import re
 import tkinter as tk
 from tkinter import messagebox
 from database.json_database import JSONDatabase
-from tk_helpers import HoverButton, PlaceholderEntry, ScrollableFrame
+from tk_helpers import (
+    HoverButton, PlaceholderEntry, ScrollableFrame,
+    blue_button, teal_button, red_button, light_button,
+    section_title, form_field, table_header, clear_children,
+    BG_WHITE, BG_MAIN, BG_HEADER_ROW, BG_ROW_SELECTED, BG_DISABLED,
+    FG_DARK, FG_MEDIUM, FG_LIGHT, FG_MUTED,
+    FONT_TITLE, FONT_BODY, FONT_BOLD, FONT_SMALL_BOLD,
+)
+
+
+# ---------- LINEAR SEARCH HELPERS ----------
+
+def linear_search_exact(data, search_key, search_value):
+    """Find all records where search_key == search_value (case-insensitive)."""
+    if not search_key or search_value is None:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            if isinstance(record, dict):
+                raw = record.get(search_key, "")
+            else:
+                raw = getattr(record, search_key, "")
+            if raw is None:
+                continue
+            current = str(raw).strip().casefold()
+            if current and current == target:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+def linear_search_any_field(data, fields, search_value):
+    """Find all records where ANY field contains search_value (case-insensitive)."""
+    if not fields:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            matched = False
+            for field in fields:
+                if isinstance(record, dict):
+                    raw = record.get(field, "")
+                else:
+                    raw = getattr(record, field, "")
+                if raw is None:
+                    continue
+                if target in str(raw).casefold():
+                    matched = True
+                    break
+            if matched:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+# ---------- CUSTOMER DOMAIN ----------
 
 class Customer:
-    #Customer functions
+    """Customer records and business rules."""
+
     def __init__(self, database=None):
         self.db = database or JSONDatabase()
         self.customers = self.db.load_customers()
-        # Set by main() so delete can check rental history
         self.rental = None
 
     def get_all(self):
         return self.customers
 
     def generate_customer_id(self):
-        # Find the highest numeric suffix in IDs like C000001
-        highest_id = 0
-        for customer in self.customers:
-            customer_id = str(customer.get("customer_id", ""))
-            match = re.fullmatch(r"C(\d+)", customer_id, re.IGNORECASE)
-            if match:
-                highest_id = max(highest_id, int(match.group(1)))
-        return f"C{highest_id + 1:06d}"
+        highest = 0
+        for c in self.customers:
+            cid = str(c.get("customer_id", ""))
+            m = re.fullmatch(r"C(\d+)", cid, re.IGNORECASE)
+            if m:
+                if int(m.group(1)) > highest:
+                    highest = int(m.group(1))
+        return f"C{highest + 1:06d}"
 
-    def validate_customer_details(self, customer_name, phone,exclude_customer_id=None):
-        customer_name = customer_name.strip().casefold()
-        phone = phone.strip().casefold()
-
-        if not customer_name or not phone:
+    def _validate_duplicates(self, name, phone, exclude_id=None):
+        name_key = name.strip().lower()
+        phone_key = phone.strip().lower()
+        if not name_key or not phone_key:
             raise ValueError("Customer name and phone number are required.")
-
-        for customer in self.customers:
-            existing_id = str(customer.get("customer_id", "")).casefold()
-            # Skip the customer being updated
-            if (exclude_customer_id is not None
-                    and existing_id == str(exclude_customer_id).strip().casefold()):
+        for c in self.customers:
+            existing_id = str(c.get("customer_id", "")).lower()
+            if exclude_id is not None and existing_id == str(exclude_id).strip().lower():
                 continue
-
-            existing_name = str(customer.get("customer_name", "")).strip().casefold()
-            existing_phone = str(customer.get("phone", "")).strip().casefold()
-
-            if existing_name == customer_name:
+            if str(c.get("customer_name", "")).strip().lower() == name_key:
                 raise ValueError("A customer with this name already exists.")
-            if existing_phone == phone:
+            if str(c.get("phone", "")).strip().lower() == phone_key:
                 raise ValueError("A customer with this phone number already exists.")
 
     def register_customer(self, customer):
-        customer_name = str(customer.get("customer_name", "")).strip()
+        name = str(customer.get("customer_name", "")).strip()
         phone = str(customer.get("phone", "")).strip()
-
-        self.validate_customer_details(customer_name, phone)
-
+        self._validate_duplicates(name, phone)
         record = {
             "customer_id": self.generate_customer_id(),
-            "customer_name": customer_name,
+            "customer_name": name,
             "phone": phone,
         }
         self.customers.append(record)
@@ -63,330 +121,230 @@ class Customer:
         return record
 
     def find_by_id(self, customer_id):
-        target = str(customer_id).strip().casefold()
-        return next(
-            (c for c in self.customers
-             if str(c.get("customer_id", "")).casefold() == target),
-            None,
-        )
+        # Uses linear search (exact match, case-insensitive)
+        matches = linear_search_exact(self.customers, "customer_id", customer_id)
+        if matches:
+            return matches[0]
+        return None
 
     def update_customer(self, customer_id, customer_data):
-        customer = self.find_by_id(customer_id)
-        if not customer:
+        c = self.find_by_id(customer_id)
+        if not c:
             raise ValueError("Customer not found.")
-
-        customer_name = str(customer_data.get("customer_name", "")).strip()
+        name = str(customer_data.get("customer_name", "")).strip()
         phone = str(customer_data.get("phone", "")).strip()
-
-        self.validate_customer_details(customer_name, phone, exclude_customer_id=customer_id)
-
-        customer["customer_name"] = customer_name
-        customer["phone"] = phone
+        self._validate_duplicates(name, phone, exclude_id=customer_id)
+        c["customer_name"] = name
+        c["phone"] = phone
         self.db.save_customers(self.customers)
-        return customer
+        return c
 
     def delete_customer(self, customer_id):
-        customer = self.find_by_id(customer_id)
-        if not customer:
+        c = self.find_by_id(customer_id)
+        if not c:
             raise ValueError("Customer not found.")
-
-        # Refuse deletion when the rental reference isn't wired
         if self.rental is None:
             raise RuntimeError("Cannot verify deletion safety: rental not connected.")
 
-        # Block deletion if any rental history references this customer
-        for rental in self.rental.get_all():
-            if (str(rental.get("customer_id", "")).casefold()
-                    == str(customer_id).strip().casefold()):
-                raise ValueError(
-                    "This customer cannot be deleted because "
-                    "rental records are associated with them.")
+        # Uses linear search to detect rental history for this customer
+        matches = linear_search_exact(self.rental.get_all(), "customer_id",
+                                       customer_id)
+        if matches:
+            raise ValueError(
+                "This customer cannot be deleted because "
+                "rental records are associated with them.")
 
-        self.customers.remove(customer)
+        self.customers.remove(c)
         self.db.save_customers(self.customers)
-        return customer
+        return c
 
     def search(self, keyword):
-        keyword = str(keyword).strip().casefold()
+        # Uses linear search (substring across ID, name, phone)
+        keyword = str(keyword).strip()
         if not keyword:
             return self.get_all()
-        return [
-            c for c in self.customers
-            if keyword in str(c.get("customer_id", "")).casefold()
-            or keyword in str(c.get("customer_name", "")).casefold()
-            or keyword in str(c.get("phone", "")).casefold()
-        ]
+        return linear_search_any_field(
+            self.customers,
+            ["customer_id", "customer_name", "phone"],
+            keyword,
+        )
+
+
+# ---------- CUSTOMER PAGE ----------
 
 class CustomerPage:
-    #Tkinter page
+    """Tkinter page for customer management."""
+
     def __init__(self, parent, customer):
         self.parent = parent
         self.customer = customer
-        self.selected_customer_id = None
-        self.create_interface()
-        self.load_customers()
+        self.selected_id = None
+        self._build()
+        self._load()
 
-    def create_interface(self):
-        self.parent.grid_columnconfigure(0, weight=1)
-        self.parent.grid_rowconfigure(2, weight=1)
+    def _build(self):
+        form = tk.Frame(self.parent, bg=BG_WHITE)
+        form.pack(fill="x", pady=(0, 16))
+        section_title(form, "Customer Information")
 
-        # Registration / edit form
-        form = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        form.grid(row=1, column=0, sticky="ew", pady=(0, 16))
-        tk.Label(form, text="Customer Information",
-                 font=("Segoe UI", 13, "bold"),
-                 fg="#17243A", bg="#FFFFFF").pack(anchor="w", padx=20, pady=(16, 12))
+        fields = tk.Frame(form, bg=BG_WHITE)
+        fields.pack(fill="x", padx=12, pady=(0, 10))
 
-        fields = tk.Frame(form, bg="#FFFFFF")
-        fields.pack(fill="x", padx=18, pady=(0, 10))
-        fields.grid_columnconfigure((0, 1, 2), weight=1)
+        id_box = tk.Frame(fields, bg=BG_WHITE)
+        id_box.pack(side="left", fill="x", expand=True, padx=6)
+        tk.Label(id_box, text="Customer ID", font=FONT_BOLD,
+                 fg=FG_MEDIUM, bg=BG_WHITE, anchor="w").pack(fill="x", pady=(0, 4))
+        self.id_label = tk.Label(id_box, text="Automatically generated",
+                                 bg=BG_DISABLED, fg=FG_LIGHT,
+                                 anchor="w", font=FONT_BODY)
+        self.id_label.pack(fill="x", ipady=6)
 
-        # Customer ID is auto-generated (read-only display)
-        id_container = tk.Frame(fields, bg="#FFFFFF")
-        id_container.grid(row=0, column=0, sticky="ew", padx=6)
-        tk.Label(id_container, text="Customer ID",
-                 font=("Segoe UI", 9, "bold"),
-                 fg="#475569", bg="#FFFFFF").pack(anchor="w", pady=(0, 5))
-        self.customer_id_label = tk.Label(
-            id_container, text="Automatically generated",
-            bg="#F1F5F9", fg="#64748B", anchor="w", font=("Segoe UI", 9))
-        self.customer_id_label.pack(fill="x", ipady=7)
+        self.name_entry = form_field(fields, "Customer Name")
+        self.phone_entry = form_field(fields, "Phone Number")
 
-        self.customer_name = self.create_field(fields, "Customer Name", 1)
-        self.phone = self.create_field(fields, "Phone Number", 2)
-
-        # Action buttons
-        actions = tk.Frame(form, bg="#FFFFFF")
+        actions = tk.Frame(form, bg=BG_WHITE)
         actions.pack(fill="x", padx=18, pady=(0, 16))
+        blue_button(actions, "Register Customer", self.register, 16).pack(side="left", ipady=5)
+        teal_button(actions, "Update Customer", self.update, 15).pack(side="left", padx=8, ipady=5)
+        red_button(actions, "Delete Customer", self.delete, 14).pack(side="left", ipady=5)
+        light_button(actions, "Clear", self.clear, 9).pack(side="left", padx=8, ipady=5)
 
-        HoverButton(actions, text="Register Customer", width=16,
-                    bg="#2563EB", hover_color="#1D4ED8", fg="white",
-                    font=("Segoe UI", 9),
-                    command=self.register_customer).pack(side="left", ipady=5)
-        HoverButton(actions, text="Update Customer", width=15,
-                    bg="#0F766E", hover_color="#115E59", fg="white",
-                    font=("Segoe UI", 9),
-                    command=self.update_customer).pack(side="left", padx=8, ipady=5)
-        HoverButton(actions, text="Delete Customer", width=14,
-                    bg="#DC2626", hover_color="#B91C1C", fg="white",
-                    font=("Segoe UI", 9),
-                    command=self.delete_customer).pack(side="left", ipady=5)
-        HoverButton(actions, text="Clear", width=9,
-                    bg="#E2E8F0", hover_color="#CBD5E1", fg="#334155",
-                    font=("Segoe UI", 9),
-                    command=self.clear_fields).pack(side="left", padx=8, ipady=5)
+        directory = tk.Frame(self.parent, bg=BG_WHITE)
+        directory.pack(fill="both", expand=True)
 
-        # Searchable customer directory
-        directory = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        directory.grid(row=2, column=0, sticky="nsew")
-        directory.grid_columnconfigure(0, weight=1)
-        directory.grid_rowconfigure(2, weight=1)
-
-        top = tk.Frame(directory, bg="#FFFFFF")
-        top.grid(row=0, column=0, sticky="ew", padx=18, pady=(16, 10))
-        tk.Label(top, text="All Customers", font=("Segoe UI", 13, "bold"),
-                 fg="#17243A", bg="#FFFFFF").pack(side="left")
+        top = tk.Frame(directory, bg=BG_WHITE)
+        top.pack(fill="x", padx=18, pady=(16, 10))
+        tk.Label(top, text="All Customers", font=FONT_TITLE,
+                 fg=FG_DARK, bg=BG_WHITE).pack(side="left")
         self.count_label = tk.Label(top, text="0 customers",
-                                    font=("Segoe UI", 9),
-                                    fg="#64748B", bg="#FFFFFF")
+                                    font=FONT_BODY, fg=FG_LIGHT, bg=BG_WHITE)
         self.count_label.pack(side="right")
 
-        search_area = tk.Frame(directory, bg="#FFFFFF")
-        search_area.grid(row=1, column=0, sticky="ew", padx=18, pady=(0, 10))
-
+        search_row = tk.Frame(directory, bg=BG_WHITE)
+        search_row.pack(fill="x", padx=18, pady=(0, 10))
         self.search_entry = PlaceholderEntry(
-            search_area, font=("Segoe UI", 9),
+            search_row, font=FONT_BODY,
             placeholder="Search by customer ID, name or phone...")
         self.search_entry.pack(side="left", fill="x", expand=True, ipady=5)
-        self.search_entry.bind("<KeyRelease>", self.search_customers)
+        self.search_entry.bind("<KeyRelease>", self._on_search)
+        light_button(search_row, "Show All", self.show_all, 10).pack(side="left", padx=(10, 0), ipady=5)
 
-        HoverButton(search_area, text="Show All", width=10,
-                    bg="#E2E8F0", hover_color="#CBD5E1", fg="#334155",
-                    font=("Segoe UI", 9),
-                    command=self.show_all_customers).pack(
-            side="left", padx=(10, 0), ipady=5)
+        table_wrapper = tk.Frame(directory, bg=BG_WHITE)
+        table_wrapper.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        table_header(table_wrapper, ["CUSTOMER ID", "CUSTOMER NAME", "PHONE NUMBER"])
+        self.rows_frame = ScrollableFrame(table_wrapper, bg=BG_WHITE)
+        self.rows_frame.pack(fill="both", expand=True)
 
-        self.table = ScrollableFrame(directory, bg="#FFFFFF")
-        self.table.grid(row=2, column=0, sticky="nsew", padx=14, pady=(0, 14))
-        self.table.grid_columnconfigure((0, 1, 2), weight=1)
+    def _load(self):
+        self._display(self.customer.get_all())
 
-        headers = ["CUSTOMER ID", "CUSTOMER NAME", "PHONE NUMBER"]
-        for column, title in enumerate(headers):
-            tk.Label(self.table, text=title,
-                     font=("Segoe UI", 8, "bold"), fg="#475569",
-                     bg="#F1F5F9", anchor="w").grid(
-                row=0, column=column, sticky="ew", padx=4, pady=4, ipady=8)
-
-    def create_field(self, parent, label, column):
-        # Helper that builds a labeled entry widget
-        container = tk.Frame(parent, bg="#FFFFFF")
-        container.grid(row=0, column=column, sticky="ew", padx=6)
-        tk.Label(container, text=label, font=("Segoe UI", 9, "bold"),
-                 fg="#475569", bg="#FFFFFF").pack(anchor="w", pady=(0, 5))
-        entry = PlaceholderEntry(container,font=("Segoe UI", 9),placeholder=f"Enter {label.lower()}")
-        entry.pack(fill="x", ipady=6)
-        return entry
-
-    def validate_customer_fields(self, customer_data, exclude_customer_id=None):
-        customer_name = customer_data["customer_name"].strip()
-        phone = customer_data["phone"].strip()
-
-        if not customer_name or not phone:
-            messagebox.showerror("Validation Error","Customer name and phone number are required.")
-            return False
-
-        for customer in self.customer.get_all():
-            existing_id = str(customer.get("customer_id", "")).casefold()
-            if (exclude_customer_id is not None
-                    and existing_id == str(exclude_customer_id).casefold()):
-                continue
-
-            existing_name = str(customer.get("customer_name", "")).strip().casefold()
-            existing_phone = str(customer.get("phone", "")).strip().casefold()
-
-            if existing_name == customer_name.casefold():
-                messagebox.showerror("Validation Error",
-                                     "A customer with this name already exists.")
-                return False
-            if existing_phone == phone.casefold():
-                messagebox.showerror("Validation Error",
-                                     "A customer with this phone number already exists.")
-                return False
-        return True
-
-    def register_customer(self):
-        customer = {
-            "customer_name": self.customer_name.get().strip(),
-            "phone": self.phone.get().strip(),
-        }
-        if not self.validate_customer_fields(customer):
+    def _display(self, customers):
+        clear_children(self.rows_frame)
+        self.count_label.configure(text=f"{len(customers)} customers")
+        if not customers:
+            tk.Label(self.rows_frame, text="No customer records found.",
+                     font=FONT_BODY, fg=FG_MUTED, bg=BG_WHITE).pack(pady=30)
             return
-        if not messagebox.askyesno(
-            "Confirm Registration",
-            "Are you sure you want to register this customer?"):
+        for c in customers:
+            cid = c.get("customer_id", "")
+            bg = BG_ROW_SELECTED if cid == self.selected_id else BG_WHITE
+            row = tk.Frame(self.rows_frame, bg=bg, cursor="hand2")
+            row.pack(fill="x", padx=3, pady=2)
+            values = [cid, c.get("customer_name", ""), c.get("phone", "")]
+            for v in values:
+                cell = tk.Label(row, text=str(v), font=FONT_BODY,
+                                fg=FG_MEDIUM, bg=bg, anchor="w", cursor="hand2")
+                cell.pack(side="left", fill="x", expand=True, padx=10, pady=8)
+                cell.bind("<Button-1>", lambda e, r=c: self._select(r))
+            row.bind("<Button-1>", lambda e, r=c: self._select(r))
+
+    def _select(self, customer):
+        self.selected_id = customer["customer_id"]
+        self.id_label.configure(text=self.selected_id, fg=FG_DARK)
+        self.name_entry.delete(0, "end")
+        self.name_entry.insert(0, customer.get("customer_name", ""))
+        self.phone_entry.delete(0, "end")
+        self.phone_entry.insert(0, customer.get("phone", ""))
+        keyword = self.search_entry.get().strip()
+        if keyword:
+            self._display(self.customer.search(keyword))
+        else:
+            self._display(self.customer.get_all())
+
+    def _on_search(self, event=None):
+        self._display(self.customer.search(self.search_entry.get().strip()))
+
+    def show_all(self):
+        self.search_entry.delete(0, "end")
+        self._load()
+
+    def clear(self):
+        self.selected_id = None
+        self.id_label.configure(text="Automatically generated", fg=FG_LIGHT)
+        self.name_entry.delete(0, "end")
+        self.phone_entry.delete(0, "end")
+        self._on_search()
+
+    def register(self):
+        data = {
+            "customer_name": self.name_entry.get().strip(),
+            "phone": self.phone_entry.get().strip(),
+        }
+        if not data["customer_name"] or not data["phone"]:
+            messagebox.showerror("Validation Error",
+                                 "Customer name and phone number are required.")
+            return
+        if not messagebox.askyesno("Confirm Registration",
+                                    "Are you sure you want to register this customer?"):
             return
         try:
-            record = self.customer.register_customer(customer)
+            record = self.customer.register_customer(data)
             messagebox.showinfo("Registration Successful",
                                 f"Customer registered successfully.\n\n"
                                 f"Customer ID: {record['customer_id']}")
-            self.clear_fields()
-            self.show_all_customers()
-        except (ValueError, RuntimeError) as error:
-            messagebox.showerror("Registration Error", str(error))
-        except Exception as error:
-            messagebox.showerror("System Error", str(error))
+            self.clear()
+            self.show_all()
+        except (ValueError, RuntimeError) as e:
+            messagebox.showerror("Registration Error", str(e))
+        except Exception as e:
+            messagebox.showerror("System Error", str(e))
 
-    def select_customer(self, customer):
-        # Load the clicked row into the form
-        self.selected_customer_id = customer["customer_id"]
-        self.customer_id_label.configure(text=self.selected_customer_id,fg="#17243A")
-        self.customer_name.delete(0, "end")
-        self.customer_name.insert(0, customer.get("customer_name", ""))
-        self.phone.delete(0, "end")
-        self.phone.insert(0, customer.get("phone", ""))
-
-        self.display_customers(
-            self.customer.get_all()
-            if not self.search_entry.get().strip()
-            else self.customer.search(self.search_entry.get().strip()))
-
-    def update_customer(self):
-        if not self.selected_customer_id:
-            messagebox.showwarning("Select Customer","Please click a customer row in the table first.")
+    def update(self):
+        if not self.selected_id:
+            messagebox.showwarning("Select Customer",
+                                   "Please click a customer row first.")
             return
-        customer_data = {
-            "customer_name": self.customer_name.get().strip(),
-            "phone": self.phone.get().strip(),
+        data = {
+            "customer_name": self.name_entry.get().strip(),
+            "phone": self.phone_entry.get().strip(),
         }
-        if not self.validate_customer_fields(
-            customer_data, exclude_customer_id=self.selected_customer_id):
-            return
-        if not messagebox.askyesno(
-            "Confirm Update",
-            f"Are you sure you want to update customer {self.selected_customer_id}?"):
+        if not messagebox.askyesno("Confirm Update",
+                                    f"Update customer {self.selected_id}?"):
             return
         try:
-            self.customer.update_customer(self.selected_customer_id, customer_data)
-            messagebox.showinfo("Update Successful","Customer information updated successfully.")
-            self.clear_fields()
-            self.show_all_customers()
-        except (ValueError, RuntimeError) as error:
-            messagebox.showerror("Update Error", str(error))
-        except Exception as error:
-            messagebox.showerror("System Error", str(error))
+            self.customer.update_customer(self.selected_id, data)
+            messagebox.showinfo("Update Successful", "Customer updated successfully.")
+            self.clear()
+            self.show_all()
+        except (ValueError, RuntimeError) as e:
+            messagebox.showerror("Update Error", str(e))
+        except Exception as e:
+            messagebox.showerror("System Error", str(e))
 
-    def delete_customer(self):
-        if not self.selected_customer_id:
-            messagebox.showwarning("Select Customer","Please click a customer row in the table first.")
+    def delete(self):
+        if not self.selected_id:
+            messagebox.showwarning("Select Customer",
+                                   "Please click a customer row first.")
             return
-        if not messagebox.askyesno(
-            "Confirm Deletion",
-            f"Are you sure you want to delete customer {self.selected_customer_id}?"):
+        if not messagebox.askyesno("Confirm Deletion",
+                                    f"Delete customer {self.selected_id}?"):
             return
         try:
-            self.customer.delete_customer(self.selected_customer_id)
-            messagebox.showinfo("Deletion Successful","Customer deleted successfully.")
-            self.clear_fields()
-            self.show_all_customers()
-        except (ValueError, RuntimeError) as error:
-            messagebox.showerror("Deletion Error", str(error))
-        except Exception as error:
-            messagebox.showerror("System Error", str(error))
-
-    def clear_fields(self):
-        self.selected_customer_id = None
-        self.customer_id_label.configure(text="Automatically generated",fg="#64748B")
-        self.customer_name.delete(0, "end")
-        self.phone.delete(0, "end")
-        if hasattr(self, "table"):
-            self.search_customers()
-
-    def clear_table(self):
-        for widget in self.table.winfo_children():
-            if int(widget.grid_info().get("row", 0)) > 0:
-                widget.destroy()
-
-    def display_customers(self, customers):
-        self.clear_table()
-        self.count_label.configure(text=f"{len(customers)} customers")
-
-        if not customers:
-            tk.Label(self.table, text="No customer records found.",
-                     font=("Segoe UI", 10), fg="#94A3B8",
-                     bg="#FFFFFF").grid(row=1, column=0, columnspan=3, pady=30)
-            return
-
-        for row_index, customer in enumerate(customers, start=1):
-            customer_id = customer.get("customer_id", "")
-            row_color = ("#DBEAFE"
-                         if customer_id == self.selected_customer_id
-                         else "#FFFFFF")
-            row_frame = tk.Frame(self.table, bg=row_color, bd=0)
-            row_frame.grid(row=row_index, column=0, columnspan=3,
-                           sticky="ew", padx=3, pady=2)
-            row_frame.grid_columnconfigure((0, 1, 2), weight=1)
-            values = [customer_id,customer.get("customer_name", ""),customer.get("phone", "")]
-
-            def select_row(event, item=customer):
-                self.select_customer(item)
-
-            row_frame.bind("<Button-1>", select_row)
-            row_frame.configure(cursor="hand2")
-            for column, value in enumerate(values):
-                cell = tk.Label(row_frame, text=str(value),
-                                font=("Segoe UI", 9), fg="#334155",
-                                bg=row_color, anchor="w", cursor="hand2")
-                cell.grid(row=0, column=column, sticky="ew",padx=10, pady=2, ipady=8)
-                cell.bind("<Button-1>", select_row)
-
-    def load_customers(self):
-        self.display_customers(self.customer.get_all())
-
-    def search_customers(self, event=None):
-        keyword = self.search_entry.get().strip()
-        self.display_customers(self.customer.search(keyword))
-
-    def show_all_customers(self):
-        self.search_entry.delete(0, "end")
-        self.load_customers()
+            self.customer.delete_customer(self.selected_id)
+            messagebox.showinfo("Deletion Successful", "Customer deleted successfully.")
+            self.clear()
+            self.show_all()
+        except (ValueError, RuntimeError) as e:
+            messagebox.showerror("Deletion Error", str(e))
+        except Exception as e:
+            messagebox.showerror("System Error", str(e))

@@ -1,7 +1,7 @@
 import sys
 import tkinter as tk
 
-# Windows DPI fix - must run before tk.Tk() is created to fetch correctly
+# Windows DPI fix - must run before tk.Tk() is created
 if sys.platform == "win32":
     try:
         from ctypes import windll
@@ -12,54 +12,55 @@ if sys.platform == "win32":
         except Exception:
             pass
 
-from tk_helpers import HoverButton, ScrollableFrame
+from tk_helpers import (
+    HoverButton, ScrollableFrame, setup_styles,
+    BG_MAIN, BG_WHITE, BG_SIDEBAR, BG_SIDEBAR_HOVER, BG_SIDEBAR_ACTIVE,
+    FG_DARK, FG_WHITE, FG_SIDEBAR, FG_SIDEBAR_SUB, FG_SIDEBAR_MUTED, FG_LIGHT,
+    FONT_BRAND, FONT_BRAND_SUB, FONT_HEADER, FONT_BODY, FONT_SUBTITLE, FONT_SMALL,
+)
 
 
 class Window(tk.Tk):
+    """Main application window with sidebar navigation."""
+
     def __init__(self):
         super().__init__()
         self.title("ABC Vehicle Rental Management System")
-        # Center the window and clamp to the current screen
-        window_width = 1450
-        window_height = 900
-        screen_width = self.winfo_screenwidth()
-        screen_height = self.winfo_screenheight()
-        window_width = min(window_width, screen_width - 40)
-        window_height = min(window_height, screen_height - 80)
-        x_position = (screen_width - window_width) // 2
-        y_position = (screen_height - window_height) // 2
 
-        self.geometry(f"{window_width}x{window_height}+{x_position}+{y_position}")
-        self.minsize(min(1100, screen_width - 40),min(680, screen_height - 80))
-        self.configure(bg="#F4F6FA")
+        # Center the window
+        ww, wh = 1450, 900
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        ww = min(ww, sw - 40)
+        wh = min(wh, sh - 80)
+        x = (sw - ww) // 2
+        y = (sh - wh) // 2
+        self.geometry(f"{ww}x{wh}+{x}+{y}")
+        self.minsize(min(1100, sw - 40), min(680, sh - 80))
+        self.configure(bg=BG_MAIN)
 
-        # Two-column grid: sidebar (fixed) + content (flexible)
-        self.grid_rowconfigure(0, weight=1)
-        self.grid_columnconfigure(1, weight=1)
-        self.sidebar = tk.Frame(self, width=220, bg="#17243A", bd=0)
-        self.sidebar.grid(row=0, column=0, sticky="nsew")
-        self.sidebar.grid_propagate(False)
-        self.content = tk.Frame(self, bg="#F4F6FA", bd=0)
-        self.content.grid(row=0, column=1, sticky="nsew")
-        self.content.grid_rowconfigure(1, weight=1)
-        self.content.grid_columnconfigure(0, weight=1)
+        # Configure shared ttk styles once
+        setup_styles()
 
-        # Pages registered by main() nav buttons keyed by page id
+        # Pages registered by main() via callables
         self.pages = {}
-        self.navigation_buttons = {}
-        self.create_sidebar()
-        self.create_content_area()
+        self.nav_buttons = {}
 
-    def create_sidebar(self):
-        # Branding block at the top
-        logo = tk.Frame(self.sidebar, bg="#17243A")
-        logo.pack(fill="x", padx=20, pady=(22, 26))
-        tk.Label(logo, text="ABC", font=("Segoe UI", 24, "bold"),
-                 fg="#FFFFFF", bg="#17243A").pack(anchor="w")
-        tk.Label(logo, text="VEHICLE RENTALS", font=("Segoe UI", 10, "bold"),
-                 fg="#A9B9CE", bg="#17243A").pack(anchor="w")
+        self._build_sidebar()
+        self._build_content()
 
-        navigation = [
+    def _build_sidebar(self):
+        sidebar = tk.Frame(self, width=220, bg=BG_SIDEBAR)
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+
+        # Brand
+        tk.Label(sidebar, text="ABC", font=FONT_BRAND,
+                 fg=FG_WHITE, bg=BG_SIDEBAR).pack(anchor="w", padx=20, pady=(22, 0))
+        tk.Label(sidebar, text="VEHICLE RENTALS", font=FONT_BRAND_SUB,
+                 fg=FG_SIDEBAR_SUB, bg=BG_SIDEBAR).pack(anchor="w", padx=20)
+
+        # Nav items
+        nav_items = [
             ("Dashboard", "dashboard"),
             ("Customers", "customers"),
             ("Vehicles", "vehicles"),
@@ -68,43 +69,39 @@ class Window(tk.Tk):
             ("Income & Reports", "income"),
             ("Settings", "settings"),
         ]
+        for label, page in nav_items:
+            btn = HoverButton(sidebar, text=f"   {label}",
+                              anchor="w", justify="left",
+                              font=FONT_BODY,
+                              bg=BG_SIDEBAR, hover_color=BG_SIDEBAR_HOVER,
+                              fg=FG_SIDEBAR,
+                              command=lambda p=page: self.show_page(p))
+            btn.pack(fill="x", padx=12, pady=3, ipady=7)
+            self.nav_buttons[page] = btn
 
-        for label, page in navigation:
-            button = HoverButton(
-                self.sidebar,
-                text=f"   {label}",
-                anchor="w", justify="left",
-                font=("Segoe UI", 11),
-                bg="#17243A", hover_color="#293C58", fg="#D8E1EF",
-                command=lambda p=page: self.show_page(p),
-            )
-            button.pack(fill="x", padx=12, pady=3, ipady=7)
-            self.navigation_buttons[page] = button
+        # Footer
+        tk.Label(sidebar, text="ABC Vehicle Rentals\nManagement System",
+                 font=FONT_SMALL, fg=FG_SIDEBAR_MUTED, bg=BG_SIDEBAR,
+                 justify="left").pack(side="bottom", anchor="w", padx=20, pady=16)
 
-        # Footer info pushed to the bottom
-        tk.Frame(self.sidebar, bg="#17243A").pack(fill="both", expand=True)
-        tk.Label(
-            self.sidebar,
-            text="ABC Vehicle Rentals\nManagement System",
-            font=("Segoe UI", 8), fg="#8092AA", bg="#17243A",
-            justify="left",).pack(anchor="w", padx=20, pady=16)
+    def _build_content(self):
+        content = tk.Frame(self, bg=BG_MAIN)
+        content.pack(side="left", fill="both", expand=True)
 
-    def create_content_area(self):
-        # Page header with the section title
-        self.header = tk.Frame(self.content, height=60, bg="#FFFFFF", bd=0)
-        self.header.grid(row=0, column=0, sticky="ew")
-        self.header.grid_propagate(False)
-        self.page_title = tk.Label(
-            self.header, text="Dashboard",
-            font=("Segoe UI", 16, "bold"), fg="#17243A", bg="#FFFFFF")
+        # Header bar
+        header = tk.Frame(content, bg=BG_WHITE, height=60)
+        header.pack(fill="x")
+        header.pack_propagate(False)
+        self.page_title = tk.Label(header, text="Dashboard", font=FONT_HEADER,
+                                   fg=FG_DARK, bg=BG_WHITE)
         self.page_title.pack(side="left", padx=24, pady=13)
 
         # Scrollable page container
-        self.page_container = ScrollableFrame(self.content, bg="#F4F6FA")
-        self.page_container.grid(row=1, column=0, sticky="nsew",padx=18, pady=12)
+        self.page_container = ScrollableFrame(content, bg=BG_MAIN)
+        self.page_container.pack(fill="both", expand=True, padx=18, pady=12)
 
     def show_page(self, page_name):
-        # Tear down the previous page's widgets
+        """Event handler for nav buttons: swap the page content."""
         for widget in self.page_container.winfo_children():
             widget.destroy()
 
@@ -119,20 +116,17 @@ class Window(tk.Tk):
         }
         self.page_title.configure(text=titles.get(page_name, "Dashboard"))
 
-        # Highlight the active nav button
-        for name, button in self.navigation_buttons.items():
+        # Highlight active button
+        for name, btn in self.nav_buttons.items():
             if name == page_name:
-                button.configure(bg="#2864D7", fg="#FFFFFF")
+                btn.configure(bg=BG_SIDEBAR_ACTIVE, fg=FG_WHITE)
             else:
-                button.configure(bg="#17243A", fg="#D8E1EF")
+                btn.configure(bg=BG_SIDEBAR, fg=FG_SIDEBAR)
 
-        # Build the page or show a placeholder
-        page = self.pages.get(page_name)
-        if page:
-            page(self.page_container)
+        builder = self.pages.get(page_name)
+        if builder:
+            builder(self.page_container)
         else:
-            tk.Label(
-                self.page_container,
-                text=f"{titles.get(page_name)} page is being prepared.",
-                font=("Segoe UI", 14), fg="#64748B", bg="#F4F6FA",
-            ).pack(pady=40)
+            tk.Label(self.page_container,
+                     text=f"{titles.get(page_name)} page is being prepared.",
+                     font=FONT_SUBTITLE, fg=FG_LIGHT, bg=BG_MAIN).pack(pady=40)

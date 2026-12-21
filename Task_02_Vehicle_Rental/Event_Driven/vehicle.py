@@ -1,47 +1,130 @@
+# Vehicle module — linear search defined and used in this file
+
 import re
 import tkinter as tk
 from tkinter import ttk, messagebox
 from database.json_database import JSONDatabase
-from tk_helpers import HoverButton, PlaceholderEntry, ScrollableFrame
+from tk_helpers import (
+    HoverButton, PlaceholderEntry, ScrollableFrame,
+    blue_button, teal_button, red_button, light_button,
+    section_title, form_field, table_header, clear_children,
+    BG_WHITE, BG_HEADER_ROW, BG_ROW_SELECTED, BG_DISABLED,
+    FG_DARK, FG_MEDIUM, FG_LIGHT, FG_MUTED,
+    STATUS_AVAILABLE, STATUS_RENTED,
+    FONT_TITLE, FONT_BODY, FONT_BOLD, FONT_SMALL_BOLD,
+)
+
+
+# ---------- LINEAR SEARCH HELPERS ----------
+
+def linear_search_exact(data, search_key, search_value):
+    """Find all records where search_key == search_value (case-insensitive)."""
+    if not search_key or search_value is None:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            if isinstance(record, dict):
+                raw = record.get(search_key, "")
+            else:
+                raw = getattr(record, search_key, "")
+            if raw is None:
+                continue
+            current = str(raw).strip().casefold()
+            if current and current == target:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+def linear_search_any_field(data, fields, search_value):
+    """Find all records where ANY field contains search_value (case-insensitive)."""
+    if not fields:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            matched = False
+            for field in fields:
+                if isinstance(record, dict):
+                    raw = record.get(field, "")
+                else:
+                    raw = getattr(record, field, "")
+                if raw is None:
+                    continue
+                if target in str(raw).casefold():
+                    matched = True
+                    break
+            if matched:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+# ---------- VEHICLE DOMAIN ----------
 
 class Vehicle:
-    #Vehicle records and business rules
+    """Vehicle records and business rules."""
+
     def __init__(self, database=None):
         self.db = database or JSONDatabase()
         self.vehicles = self.db.load_vehicles()
-        # Set by main() so delete can check rental history
         self.rental = None
 
     def get_all(self):
         return self.vehicles
 
     def generate_vehicle_id(self):
-        highest_id = 0
-        for vehicle in self.vehicles:
-            vehicle_id = str(vehicle.get("vehicle_id", ""))
-            match = re.fullmatch(r"V(\d+)", vehicle_id, re.IGNORECASE)
-            if match:
-                highest_id = max(highest_id, int(match.group(1)))
-        return f"V{highest_id + 1:06d}"
+        highest = 0
+        for v in self.vehicles:
+            vid = str(v.get("vehicle_id", ""))
+            m = re.fullmatch(r"V(\d+)", vid, re.IGNORECASE)
+            if m:
+                if int(m.group(1)) > highest:
+                    highest = int(m.group(1))
+        return f"V{highest + 1:06d}"
+
+    def validate_daily_rate(self, value):
+        try:
+            rate = float(value)
+            if rate <= 0:
+                raise ValueError
+            return rate
+        except (TypeError, ValueError):
+            raise ValueError("Enter a valid daily rental price greater than zero.")
+
+    def find_by_registration(self, registration):
+        # Uses linear search (exact match, case-insensitive)
+        matches = linear_search_exact(self.vehicles, "registration_number",
+                                       registration)
+        if matches:
+            return matches[0]
+        return None
 
     def register_vehicle(self, vehicle):
-        registration = str(vehicle.get("registration_number", "")).strip().upper()
+        reg = str(vehicle.get("registration_number", "")).strip().upper()
         model = str(vehicle.get("vehicle_model", "")).strip()
-        vehicle_type = str(vehicle.get("vehicle_type", "")).strip()
-
-        if not registration or not model or not vehicle_type:
+        vtype = str(vehicle.get("vehicle_type", "")).strip()
+        if not reg or not model or not vtype:
             raise ValueError("All vehicle fields are required.")
-
-        if self.find_by_registration(registration):
+        if self.find_by_registration(reg):
             raise ValueError("A vehicle with this registration number already exists.")
-
         daily_rate = self.validate_daily_rate(vehicle.get("daily_rate", 0))
-
         record = {
             "vehicle_id": self.generate_vehicle_id(),
-            "registration_number": registration,
+            "registration_number": reg,
             "vehicle_model": model,
-            "vehicle_type": vehicle_type,
+            "vehicle_type": vtype,
             "daily_rate": daily_rate,
             "status": "Available",
             "rented_by": None,
@@ -53,420 +136,295 @@ class Vehicle:
         self.db.save_vehicles(self.vehicles)
         return record
 
-    def validate_daily_rate(self, value):
-        try:
-            daily_rate = float(value)
-            if daily_rate <= 0:
-                raise ValueError
-            return daily_rate
-        except (TypeError, ValueError):
-            raise ValueError("Enter a valid daily rental price greater than zero.")
-
-    def find_by_registration(self, registration):
-        target = str(registration).strip().upper()
-        return next(
-            (v for v in self.vehicles
-             if str(v.get("registration_number", "")).strip().upper() == target),
-            None,
-        )
-
     def update_vehicle(self, registration, vehicle_data):
-        vehicle = self.find_by_registration(registration)
-        if not vehicle:
+        v = self.find_by_registration(registration)
+        if not v:
             raise ValueError("Vehicle not found.")
-
-        if vehicle.get("status") == "Rented":
+        if v.get("status") == "Rented":
             raise ValueError("A rented vehicle cannot be updated.")
-
-        new_registration = str(vehicle_data.get("registration_number", registration)).strip().upper()
+        new_reg = str(vehicle_data.get("registration_number", registration)).strip().upper()
         model = str(vehicle_data.get("vehicle_model", "")).strip()
-        vehicle_type = str(vehicle_data.get("vehicle_type", "")).strip()
-
-        if not new_registration:
+        vtype = str(vehicle_data.get("vehicle_type", "")).strip()
+        if not new_reg:
             raise ValueError("Vehicle registration number is required.")
-        if not model or not vehicle_type:
+        if not model or not vtype:
             raise ValueError("Vehicle model and type are required.")
 
-        # Reject a duplicate registration with another vehicle
-        for other in self.vehicles:
-            if other is vehicle:
-                continue
-            existing_reg = str(other.get("registration_number", "")).strip().upper()
-            if existing_reg == new_registration:
-                raise ValueError("Another vehicle with this registration number already exists.")
+        # Duplicate check with linear search
+        if new_reg != v.get("registration_number", "").upper():
+            duplicates = linear_search_exact(self.vehicles,
+                                              "registration_number", new_reg)
+            if duplicates:
+                raise ValueError("Another vehicle with this registration already exists.")
 
         daily_rate = self.validate_daily_rate(vehicle_data.get("daily_rate", 0))
-
-        vehicle["registration_number"] = new_registration
-        vehicle["vehicle_model"] = model
-        vehicle["vehicle_type"] = vehicle_type
-        vehicle["daily_rate"] = daily_rate
+        v["registration_number"] = new_reg
+        v["vehicle_model"] = model
+        v["vehicle_type"] = vtype
+        v["daily_rate"] = daily_rate
         self.db.save_vehicles(self.vehicles)
-        return vehicle
+        return v
 
     def delete_vehicle(self, registration):
-        vehicle = self.find_by_registration(registration)
-        if not vehicle:
+        v = self.find_by_registration(registration)
+        if not v:
             raise ValueError("Vehicle not found.")
-
-        if vehicle.get("status") == "Rented":
+        if v.get("status") == "Rented":
             raise ValueError("A rented vehicle cannot be deleted.")
-
-        # Refuse deletion when the rental reference isn't wired
         if self.rental is None:
             raise RuntimeError("Cannot verify deletion safety: rental not connected.")
 
-        # Block deletion when rental history references this vehicle
-        for rental in self.rental.get_all():
-            rental_reg = str(
-                rental.get("registration_number", "")).strip().upper()
-            if rental_reg == str(registration).strip().upper():
-                raise ValueError(
-                    "This vehicle cannot be deleted because "
-                    "rental records are associated with it.")
+        # Uses linear search to detect rental history for this vehicle
+        matches = linear_search_exact(self.rental.get_all(), "registration_number",
+                                       registration)
+        if matches:
+            raise ValueError(
+                "This vehicle cannot be deleted because "
+                "rental records are associated with it.")
 
-        self.vehicles.remove(vehicle)
+        self.vehicles.remove(v)
         self.db.save_vehicles(self.vehicles)
-        return vehicle
+        return v
 
     def search(self, keyword, available_only=False):
-        keyword = str(keyword).strip().casefold()
-        results = [
-            v for v in self.vehicles
-            if keyword in str(v.get("registration_number", "")).casefold()
-            or keyword in str(v.get("vehicle_model", "")).casefold()
-        ]
-        if available_only:
-            results = [v for v in results if v.get("status") == "Available"]
-        return results
+        # Uses linear search (substring across registration and model)
+        keyword = str(keyword).strip()
+        if keyword:
+            results = linear_search_any_field(
+                self.vehicles,
+                ["registration_number", "vehicle_model"],
+                keyword,
+            )
+        else:
+            results = list(self.vehicles)
 
-    def get_available_vehicles(self):
-        return [v for v in self.vehicles if v.get("status") == "Available"]
+        if available_only:
+            available = []
+            for v in results:
+                if v.get("status") == "Available":
+                    available.append(v)
+            return available
+        return results
 
     def save(self):
         self.db.save_vehicles(self.vehicles)
 
+
+# ---------- VEHICLE PAGE ----------
+
 class VehiclePage:
-    #Tkinter page
+    """Tkinter page for vehicle management."""
+
     def __init__(self, parent, vehicle):
         self.parent = parent
         self.vehicle = vehicle
         self.selected_registration = None
-        self.create_interface()
-        self.load_vehicles()
+        self._build()
+        self._load()
 
-    def create_interface(self):
-        self.parent.grid_columnconfigure(0, weight=1)
-        self.parent.grid_rowconfigure(2, weight=1)
+    def _build(self):
+        form = tk.Frame(self.parent, bg=BG_WHITE)
+        form.pack(fill="x", pady=(0, 16))
+        section_title(form, "Vehicle Details")
 
-        # Form
-        form = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        form.grid(row=1, column=0, sticky="ew", pady=(0, 16))
-        tk.Label(form, text="Vehicle Details", font=("Segoe UI", 13, "bold"),
-                 fg="#17243A", bg="#FFFFFF").pack(anchor="w", padx=20, pady=(16, 12))
+        fields = tk.Frame(form, bg=BG_WHITE)
+        fields.pack(fill="x", padx=12, pady=(0, 10))
 
-        fields = tk.Frame(form, bg="#FFFFFF")
-        fields.pack(fill="x", padx=18, pady=(0, 10))
-        fields.grid_columnconfigure((0, 1, 2, 3), weight=1)
+        id_box = tk.Frame(fields, bg=BG_WHITE)
+        id_box.pack(side="left", fill="x", expand=True, padx=6)
+        tk.Label(id_box, text="Vehicle ID", font=FONT_BOLD,
+                 fg=FG_MEDIUM, bg=BG_WHITE, anchor="w").pack(fill="x", pady=(0, 4))
+        self.id_label = tk.Label(id_box, text="Auto-generated",
+                                 bg=BG_DISABLED, fg=FG_LIGHT,
+                                 anchor="w", font=FONT_BODY)
+        self.id_label.pack(fill="x", ipady=6)
 
-        self.vehicle_id = self.create_field(fields, "Vehicle ID", 0,placeholder="Auto-generated")
-        self.vehicle_id.configure(state="disabled")
-        self.registration = self.create_field(fields, "Registration Number", 1)
-        self.model_entry = self.create_field(fields, "Vehicle Model", 2)
-        self.vehicle_type = self.create_field(fields, "Vehicle Type", 3)
-        self.daily_rate = self.create_field(fields, "Daily Rental Price (LKR)", 0, row=1)
+        self.reg_entry = form_field(fields, "Registration Number")
+        self.model_entry = form_field(fields, "Vehicle Model")
+        self.type_entry = form_field(fields, "Vehicle Type")
 
-        actions = tk.Frame(form, bg="#FFFFFF")
+        rate_row = tk.Frame(form, bg=BG_WHITE)
+        rate_row.pack(fill="x", padx=12, pady=(0, 10))
+        self.rate_entry = form_field(rate_row, "Daily Rental Price (LKR)")
+
+        actions = tk.Frame(form, bg=BG_WHITE)
         actions.pack(fill="x", padx=18, pady=(0, 16))
-        HoverButton(actions, text="Register Vehicle", width=16,
-                    bg="#2563EB", hover_color="#1D4ED8", fg="white",
-                    font=("Segoe UI", 9),
-                    command=self.register_vehicle).pack(side="left", ipady=5)
-        HoverButton(actions, text="Update Vehicle", width=15,
-                    bg="#0F766E", hover_color="#115E59", fg="white",
-                    font=("Segoe UI", 9),
-                    command=self.update_vehicle).pack(side="left", padx=8, ipady=5)
-        HoverButton(actions, text="Delete Vehicle", width=14,
-                    bg="#DC2626", hover_color="#B91C1C", fg="white",
-                    font=("Segoe UI", 9),
-                    command=self.delete_vehicle).pack(side="left", ipady=5)
-        HoverButton(actions, text="Clear Fields", width=12,
-                    bg="#E2E8F0", hover_color="#CBD5E1", fg="#334155",
-                    font=("Segoe UI", 9),
-                    command=self.clear_fields).pack(side="left", padx=8, ipady=5)
+        blue_button(actions, "Register Vehicle", self.register, 16).pack(side="left", ipady=5)
+        teal_button(actions, "Update Vehicle", self.update, 15).pack(side="left", padx=8, ipady=5)
+        red_button(actions, "Delete Vehicle", self.delete, 14).pack(side="left", ipady=5)
+        light_button(actions, "Clear", self.clear, 9).pack(side="left", padx=8, ipady=5)
 
-        # Directory
-        directory = tk.Frame(self.parent, bg="#FFFFFF", bd=0)
-        directory.grid(row=2, column=0, sticky="nsew")
-        directory.grid_columnconfigure(0, weight=1)
-        directory.grid_rowconfigure(2, weight=1)
+        directory = tk.Frame(self.parent, bg=BG_WHITE)
+        directory.pack(fill="both", expand=True)
 
-        top = tk.Frame(directory, bg="#FFFFFF")
-        top.grid(row=0, column=0, sticky="ew", padx=18, pady=(16, 10))
-        tk.Label(top, text="Vehicle Inventory", font=("Segoe UI", 13, "bold"),
-                 fg="#17243A", bg="#FFFFFF").pack(side="left")
+        top = tk.Frame(directory, bg=BG_WHITE)
+        top.pack(fill="x", padx=18, pady=(16, 10))
+        tk.Label(top, text="Vehicle Inventory", font=FONT_TITLE,
+                 fg=FG_DARK, bg=BG_WHITE).pack(side="left")
         self.count_label = tk.Label(top, text="0 vehicles",
-                                    font=("Segoe UI", 9),
-                                    fg="#64748B", bg="#FFFFFF")
+                                    font=FONT_BODY, fg=FG_LIGHT, bg=BG_WHITE)
         self.count_label.pack(side="right")
 
-        controls = tk.Frame(directory, bg="#FFFFFF")
-        controls.grid(row=1, column=0, sticky="ew", padx=18, pady=(0, 10))
-
+        search_row = tk.Frame(directory, bg=BG_WHITE)
+        search_row.pack(fill="x", padx=18, pady=(0, 10))
         self.search_entry = PlaceholderEntry(
-            controls, font=("Segoe UI", 9),
-            placeholder="Search registration number or vehicle model...")
+            search_row, font=FONT_BODY,
+            placeholder="Search registration or model...")
         self.search_entry.pack(side="left", fill="x", expand=True, ipady=5)
-        self.search_entry.bind("<KeyRelease>", self.search_vehicles)
+        self.search_entry.bind("<KeyRelease>", self._on_search)
 
         self.filter_menu = ttk.Combobox(
-            controls, values=["All Vehicles", "Available", "Rented"],
-            state="readonly", width=16, font=("Segoe UI", 9))
+            search_row, values=["All Vehicles", "Available", "Rented"],
+            state="readonly", width=14, font=FONT_BODY)
         self.filter_menu.set("All Vehicles")
         self.filter_menu.pack(side="left", padx=10)
-        self.filter_menu.bind(
-            "<<ComboboxSelected>>",
-            lambda e: self.apply_filter(self.filter_menu.get()))
+        self.filter_menu.bind("<<ComboboxSelected>>", self._on_filter)
 
-        HoverButton(controls, text="Refresh", width=10,
-                    bg="#E2E8F0", hover_color="#CBD5E1", fg="#334155",
-                    font=("Segoe UI", 9),
-                    command=self.reset_filters).pack(side="left", ipady=5)
+        light_button(search_row, "Refresh", self.reset_filters, 10).pack(side="left", ipady=5)
 
-        self.table = ScrollableFrame(directory, bg="#FFFFFF")
-        self.table.grid(row=2, column=0, sticky="nsew", padx=14, pady=(0, 14))
-        self.table.grid_columnconfigure((0, 1, 2, 3, 4, 5), weight=1)
+        table_wrapper = tk.Frame(directory, bg=BG_WHITE)
+        table_wrapper.pack(fill="both", expand=True, padx=14, pady=(0, 14))
+        table_header(table_wrapper, ["VEHICLE ID", "REGISTRATION", "MODEL",
+                                      "TYPE", "DAILY RATE", "STATUS"])
+        self.rows_frame = ScrollableFrame(table_wrapper, bg=BG_WHITE)
+        self.rows_frame.pack(fill="both", expand=True)
 
-        headers = ["VEHICLE ID", "REGISTRATION", "VEHICLE MODEL","TYPE", "DAILY RATE (LKR)", "STATUS"]
-        for column, title in enumerate(headers):
-            tk.Label(self.table, text=title, font=("Segoe UI", 8, "bold"),
-                     fg="#475569", bg="#F1F5F9", anchor="w").grid(
-                row=0, column=column, sticky="ew", padx=3, pady=4, ipady=8)
+    def _load(self):
+        self._display(self.vehicle.get_all())
 
-    def create_field(self, parent, label, column, row=0, placeholder=None):
-        container = tk.Frame(parent, bg="#FFFFFF")
-        container.grid(row=row, column=column, sticky="ew", padx=6, pady=4)
-        tk.Label(container, text=label, font=("Segoe UI", 9, "bold"),
-                 fg="#475569", bg="#FFFFFF").pack(anchor="w", pady=(0, 5))
-        entry = PlaceholderEntry(
-            container, font=("Segoe UI", 9),
-            placeholder=(placeholder if placeholder is not None
-                         else f"Enter {label.lower()}"))
-        entry.pack(fill="x", ipady=6)
-        return entry
+    def _filtered(self):
+        keyword = self.search_entry.get().strip()
+        choice = self.filter_menu.get()
+        available_only = choice == "Available"
+        result = self.vehicle.search(keyword, available_only=available_only)
+        if choice == "Rented":
+            rented = []
+            for v in result:
+                if v.get("status") == "Rented":
+                    rented.append(v)
+            result = rented
+        return result
 
-    def set_entry(self, entry, value, disabled=False):
-        entry.configure(state="normal")
-        entry.delete(0, "end")
-        if value is not None and str(value) != "":
-            entry.insert(0, str(value))
-        if disabled:
-            entry.configure(state="disabled")
-
-    def validate_vehicle_fields(self, vehicle, exclude_registration=None):
-        registration = vehicle["registration_number"]
-        model = vehicle["vehicle_model"]
-        vehicle_type = vehicle["vehicle_type"]
-        daily_rate = vehicle["daily_rate"]
-
-        if not registration or not model or not vehicle_type or not daily_rate:
-            messagebox.showerror("Validation Error","All vehicle fields are required.")
-            return False
-
-        try:
-            rate = float(daily_rate)
-            if rate <= 0:
-                raise ValueError
-        except (TypeError, ValueError):
-            messagebox.showerror("Validation Error","Enter a valid daily rental price greater than zero.")
-            return False
-        # Reject duplicate registration numbers
-        for existing in self.vehicle.search(registration):
-            existing_reg = str(existing.get("registration_number", "")).strip().upper()
-            if existing_reg != registration.upper():
-                continue
-            if (exclude_registration is not None
-                    and existing_reg == exclude_registration.upper()):
-                continue
-            messagebox.showerror("Validation Error","A vehicle with this registration number already exists.")
-            return False
-        return True
-
-    def register_vehicle(self):
-        vehicle = {
-            "registration_number": self.registration.get().strip().upper(),
-            "vehicle_model": self.model_entry.get().strip(),
-            "vehicle_type": self.vehicle_type.get().strip(),
-            "daily_rate": self.daily_rate.get().strip(),
-        }
-        if not self.validate_vehicle_fields(vehicle):
-            return
-        if not messagebox.askyesno("Confirm Registration","Are you sure you want to register this vehicle?"):
-            return
-        try:
-            created = self.vehicle.register_vehicle(vehicle)
-            generated_id = created.get("vehicle_id", "")
-            messagebox.showinfo(
-                "Registration Successful",
-                f"Vehicle registered successfully.\n\n"
-                f"Generated Vehicle ID: {generated_id}")
-            self.clear_fields()
-            self.reset_filters()
-        except (ValueError, RuntimeError) as error:
-            messagebox.showerror("Registration Error", str(error))
-        except Exception as error:
-            messagebox.showerror("System Error", str(error))
-
-    def select_vehicle(self, vehicle):
-        self.selected_registration = vehicle.get("registration_number")
-        self.set_entry(self.vehicle_id, vehicle.get("vehicle_id", ""),disabled=True)
-        self.set_entry(self.registration, vehicle.get("registration_number", ""))
-        self.set_entry(self.model_entry, vehicle.get("vehicle_model", ""))
-        self.set_entry(self.vehicle_type, vehicle.get("vehicle_type", ""))
-        self.set_entry(self.daily_rate, vehicle.get("daily_rate", ""))
-        self.display_vehicles(self.get_filtered_vehicles())
-
-    def update_vehicle(self):
-        if not self.selected_registration:
-            messagebox.showwarning("No Vehicle Selected","Please click a vehicle row in the inventory first.")
-            return
-
-        vehicle_data = {
-            "registration_number": self.registration.get().strip().upper(),
-            "vehicle_model": self.model_entry.get().strip(),
-            "vehicle_type": self.vehicle_type.get().strip(),
-            "daily_rate": self.daily_rate.get().strip(),
-        }
-
-        # UI check: rented vehicles cannot be edited
-        for vehicle in self.vehicle.get_all():
-            if (vehicle.get("registration_number", "").upper()
-                    == self.selected_registration.upper()
-                    and vehicle.get("status") == "Rented"):
-                messagebox.showerror("Update Error","A rented vehicle cannot be updated.")
-                return
-
-        if not self.validate_vehicle_fields(vehicle_data, exclude_registration=self.selected_registration):
-            return
-        if not messagebox.askyesno(
-            "Confirm Update",
-            f"Are you sure you want to update vehicle {self.selected_registration}?"):
-            return
-        try:
-            self.vehicle.update_vehicle(self.selected_registration, vehicle_data)
-            messagebox.showinfo("Update Successful","Vehicle details updated successfully.")
-            self.clear_fields()
-            self.display_vehicles(self.get_filtered_vehicles())
-        except (ValueError, RuntimeError) as error:
-            messagebox.showerror("Update Error", str(error))
-        except Exception as error:
-            messagebox.showerror("System Error", str(error))
-
-    def delete_vehicle(self):
-        if not self.selected_registration:
-            messagebox.showwarning("No Vehicle Selected","Please click a vehicle row in the inventory first.")
-            return
-
-        for vehicle in self.vehicle.get_all():
-            if (vehicle.get("registration_number", "").upper()
-                    == self.selected_registration.upper()
-                    and vehicle.get("status") == "Rented"):
-                messagebox.showerror("Deletion Error","A rented vehicle cannot be deleted.")
-                return
-
-        if not messagebox.askyesno(
-            "Confirm Deletion",
-            f"Are you sure you want to delete vehicle {self.selected_registration}?"):
-            return
-        try:
-            self.vehicle.delete_vehicle(self.selected_registration)
-            messagebox.showinfo("Deletion Successful","Vehicle deleted successfully.")
-            self.clear_fields()
-            self.display_vehicles(self.get_filtered_vehicles())
-        except (ValueError, RuntimeError) as error:
-            messagebox.showerror("Deletion Error", str(error))
-        except Exception as error:
-            messagebox.showerror("System Error", str(error))
-
-    def clear_fields(self):
-        self.selected_registration = None
-        self.set_entry(self.vehicle_id, "", disabled=True)
-        self.set_entry(self.registration, "")
-        self.set_entry(self.model_entry, "")
-        self.set_entry(self.vehicle_type, "")
-        self.set_entry(self.daily_rate, "")
-        if hasattr(self, "table"):
-            self.display_vehicles(self.get_filtered_vehicles())
-
-    def clear_table(self):
-        for widget in self.table.winfo_children():
-            if int(widget.grid_info().get("row", 0)) > 0:
-                widget.destroy()
-
-    def display_vehicles(self, vehicles):
-        self.clear_table()
+    def _display(self, vehicles):
+        clear_children(self.rows_frame)
         self.count_label.configure(text=f"{len(vehicles)} vehicles")
-
         if not vehicles:
-            tk.Label(self.table, text="No matching vehicles found.",
-                     font=("Segoe UI", 10), fg="#94A3B8",
-                     bg="#FFFFFF").grid(row=1, column=0, columnspan=6, pady=30)
+            tk.Label(self.rows_frame, text="No matching vehicles found.",
+                     font=FONT_BODY, fg=FG_MUTED, bg=BG_WHITE).pack(pady=30)
             return
-
-        for row_index, vehicle in enumerate(vehicles, start=1):
-            registration = vehicle.get("registration_number", "")
-            status = vehicle.get("status", "Available")
-            row_color = ("#DBEAFE"
-                         if registration == self.selected_registration
-                         else "#FFFFFF")
-            row_frame = tk.Frame(self.table, bg=row_color, bd=0)
-            row_frame.grid(row=row_index, column=0, columnspan=6,
-                           sticky="ew", padx=3, pady=2)
-            row_frame.grid_columnconfigure((0, 1, 2, 3, 4, 5), weight=1)
+        for v in vehicles:
+            reg = v.get("registration_number", "")
+            status = v.get("status", "Available")
+            bg = BG_ROW_SELECTED if reg == self.selected_registration else BG_WHITE
+            row = tk.Frame(self.rows_frame, bg=bg, cursor="hand2")
+            row.pack(fill="x", padx=3, pady=2)
             values = [
-                vehicle.get("vehicle_id", ""),
-                registration,
-                vehicle.get("vehicle_model", ""),
-                vehicle.get("vehicle_type", ""),
-                f'{float(vehicle.get("daily_rate", 0)):,.2f}',
+                v.get("vehicle_id", ""),
+                reg,
+                v.get("vehicle_model", ""),
+                v.get("vehicle_type", ""),
+                f'{float(v.get("daily_rate", 0)):,.2f}',
                 status,
             ]
+            for i, val in enumerate(values):
+                fg = STATUS_AVAILABLE if (i == 5 and status == "Available") else (
+                     STATUS_RENTED if (i == 5 and status == "Rented") else FG_MEDIUM)
+                cell = tk.Label(row, text=str(val), font=FONT_BODY,
+                                fg=fg, bg=bg, anchor="w", cursor="hand2")
+                cell.pack(side="left", fill="x", expand=True, padx=8, pady=8)
+                cell.bind("<Button-1>", lambda e, r=v: self._select(r))
+            row.bind("<Button-1>", lambda e, r=v: self._select(r))
 
-            def select_row(event, item=vehicle):
-                self.select_vehicle(item)
+    def _select(self, vehicle):
+        self.selected_registration = vehicle.get("registration_number")
+        self.id_label.configure(text=vehicle.get("vehicle_id", ""), fg=FG_DARK)
+        self.reg_entry.delete(0, "end")
+        self.reg_entry.insert(0, vehicle.get("registration_number", ""))
+        self.model_entry.delete(0, "end")
+        self.model_entry.insert(0, vehicle.get("vehicle_model", ""))
+        self.type_entry.delete(0, "end")
+        self.type_entry.insert(0, vehicle.get("vehicle_type", ""))
+        self.rate_entry.delete(0, "end")
+        self.rate_entry.insert(0, str(vehicle.get("daily_rate", "")))
+        self._display(self._filtered())
 
-            row_frame.bind("<Button-1>", select_row)
-            row_frame.configure(cursor="hand2")
-            for column, value in enumerate(values):
-                text_color = ("#059669" if status == "Available"
-                              else "#D97706") if column == 5 else "#334155"
-                cell = tk.Label(row_frame, text=str(value),
-                                font=("Segoe UI", 9), fg=text_color,
-                                bg=row_color, anchor="w", cursor="hand2")
-                cell.grid(row=0, column=column, sticky="ew",
-                          padx=8, pady=2, ipady=8)
-                cell.bind("<Button-1>", select_row)
+    def _on_search(self, event=None):
+        self._display(self._filtered())
 
-    def get_filtered_vehicles(self):
-        # Combine keyword search with dropdown filter in one pass
-        keyword = self.search_entry.get().strip()
-        filter_value = self.filter_menu.get()
-        available_only = filter_value == "Available"
-        vehicles = self.vehicle.search(keyword, available_only=available_only)
-        if filter_value == "Rented":
-            vehicles = [v for v in vehicles if v.get("status") == "Rented"]
-        return vehicles
-
-    def search_vehicles(self, event=None):
-        self.display_vehicles(self.get_filtered_vehicles())
-
-    def apply_filter(self, value):
-        self.display_vehicles(self.get_filtered_vehicles())
-
-    def load_vehicles(self):
-        self.display_vehicles(self.vehicle.get_all())
+    def _on_filter(self, event=None):
+        self._display(self._filtered())
 
     def reset_filters(self):
         self.search_entry.delete(0, "end")
         self.filter_menu.set("All Vehicles")
-        self.load_vehicles()
+        self._load()
+
+    def clear(self):
+        self.selected_registration = None
+        self.id_label.configure(text="Auto-generated", fg=FG_LIGHT)
+        self.reg_entry.delete(0, "end")
+        self.model_entry.delete(0, "end")
+        self.type_entry.delete(0, "end")
+        self.rate_entry.delete(0, "end")
+        self._display(self._filtered())
+
+    def register(self):
+        data = {
+            "registration_number": self.reg_entry.get().strip().upper(),
+            "vehicle_model": self.model_entry.get().strip(),
+            "vehicle_type": self.type_entry.get().strip(),
+            "daily_rate": self.rate_entry.get().strip(),
+        }
+        if not messagebox.askyesno("Confirm Registration",
+                                    "Register this vehicle?"):
+            return
+        try:
+            created = self.vehicle.register_vehicle(data)
+            messagebox.showinfo("Registration Successful",
+                                f"Vehicle registered.\n\nVehicle ID: {created['vehicle_id']}")
+            self.clear()
+            self.reset_filters()
+        except (ValueError, RuntimeError) as e:
+            messagebox.showerror("Registration Error", str(e))
+        except Exception as e:
+            messagebox.showerror("System Error", str(e))
+
+    def update(self):
+        if not self.selected_registration:
+            messagebox.showwarning("No Selection", "Click a vehicle row first.")
+            return
+        data = {
+            "registration_number": self.reg_entry.get().strip().upper(),
+            "vehicle_model": self.model_entry.get().strip(),
+            "vehicle_type": self.type_entry.get().strip(),
+            "daily_rate": self.rate_entry.get().strip(),
+        }
+        if not messagebox.askyesno("Confirm Update",
+                                    f"Update {self.selected_registration}?"):
+            return
+        try:
+            self.vehicle.update_vehicle(self.selected_registration, data)
+            messagebox.showinfo("Update Successful", "Vehicle updated successfully.")
+            self.clear()
+            self._display(self._filtered())
+        except (ValueError, RuntimeError) as e:
+            messagebox.showerror("Update Error", str(e))
+        except Exception as e:
+            messagebox.showerror("System Error", str(e))
+
+    def delete(self):
+        if not self.selected_registration:
+            messagebox.showwarning("No Selection", "Click a vehicle row first.")
+            return
+        if not messagebox.askyesno("Confirm Deletion",
+                                    f"Delete {self.selected_registration}?"):
+            return
+        try:
+            self.vehicle.delete_vehicle(self.selected_registration)
+            messagebox.showinfo("Deletion Successful", "Vehicle deleted successfully.")
+            self.clear()
+            self._display(self._filtered())
+        except (ValueError, RuntimeError) as e:
+            messagebox.showerror("Deletion Error", str(e))
+        except Exception as e:
+            messagebox.showerror("System Error", str(e))

@@ -1,20 +1,69 @@
-# OOP V_Rental version — simplified using fundamentals only
+# OOP V_Rental — linear search defined and used in this file
 
+
+# ---------- LINEAR SEARCH HELPERS ----------
+
+def linear_search_exact(data, search_key, search_value):
+    """Find all records where search_key == search_value (case-insensitive)."""
+    if not search_key or search_value is None:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            if isinstance(record, dict):
+                raw = record.get(search_key, "")
+            else:
+                raw = getattr(record, search_key, "")
+            if raw is None:
+                continue
+            current = str(raw).strip().casefold()
+            if current and current == target:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+def linear_search_contains(data, search_key, search_value):
+    """Find all records where search_key contains search_value (case-insensitive)."""
+    if not search_key:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            if isinstance(record, dict):
+                raw = record.get(search_key, "")
+            else:
+                raw = getattr(record, search_key, "")
+            if raw is None:
+                continue
+            if target in str(raw).casefold():
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+# ---------- CLASSES ----------
 
 class Customer:
-    # Represents a vehicle rental customer.
     def __init__(self, customer_id, customer_name, phone):
-        # Store the customer's personal and identification details.
         self.customer_id = customer_id
         self.customer_name = customer_name
         self.phone = phone
 
 
 class Vehicle:
-    # Represents a vehicle available for rental.
     def __init__(self, registration_number, vehicle_model,
                  vehicle_type, status="Available", rented_by=None):
-        # Initialise the vehicle's details and current rental status.
         self.registration_number = registration_number
         self.vehicle_model = vehicle_model
         self.vehicle_type = vehicle_type
@@ -35,16 +84,13 @@ class Vehicle:
 
 
 class VehicleRentalSystem:
-    # Manages customers, vehicles and rental operations using OOP.
     VALID_VEHICLE_TYPES = ("Car", "SUV", "Van", "Motorcycle", "Truck")
 
     def __init__(self):
-        # Create an initial collection of customer objects.
         self.customers = [
             Customer("C001", "Kamal Perera", "0771234567"),
             Customer("C002", "Nimal Silva", "0712345678")
         ]
-        # Create sample vehicle objects with their initial rental statuses.
         self.vehicles = [
             Vehicle("CAB-1234", "Toyota Axio", "Car"),
             Vehicle("CBB-5678", "Honda Vezel", "SUV"),
@@ -54,7 +100,6 @@ class VehicleRentalSystem:
     # ---------- HELPERS ----------
     @staticmethod
     def confirm(message):
-        # Ask the user for a yes/no confirmation.
         while True:
             answer = input(f"{message} (y/n): ").strip().lower()
             if answer == "y" or answer == "yes":
@@ -65,7 +110,6 @@ class VehicleRentalSystem:
 
     @staticmethod
     def canonical_vehicle_type(value):
-        # Return the canonical vehicle type, or None if invalid.
         for t in VehicleRentalSystem.VALID_VEHICLE_TYPES:
             if t.lower() == value.lower():
                 return t
@@ -129,23 +173,22 @@ class VehicleRentalSystem:
             if not (ch.isalnum() or ch == " " or ch == "-"):
                 raise ValueError(f"Vehicle model contains an invalid character: {ch}")
 
-    # ---------- LOOKUPS ----------
+    # ---------- LOOKUPS (linear search) ----------
     def find_customer(self, customer_id):
-        # Search for a customer using a case-insensitive ID comparison.
-        for customer in self.customers:
-            if customer.customer_id.lower() == customer_id.lower():
-                return customer
+        matches = linear_search_exact(self.customers, "customer_id", customer_id)
+        if matches:
+            return matches[0]
         return None
 
     def find_vehicle(self, registration_number):
-        for vehicle in self.vehicles:
-            if vehicle.registration_number.lower() == registration_number.lower():
-                return vehicle
+        matches = linear_search_exact(self.vehicles, "registration_number",
+                                       registration_number)
+        if matches:
+            return matches[0]
         return None
 
     # ---------- CUSTOMER CRUD ----------
     def register_customer(self):
-        # Collect, validate and register a new customer.
         try:
             customer_id = input("Enter customer ID: ").strip().upper()
             customer_name = input("Enter customer name: ").strip()
@@ -171,7 +214,6 @@ class VehicleRentalSystem:
             print(f"Registration error: {error}")
 
     def update_customer(self):
-        # Update an existing customer's name and/or phone.
         try:
             customer_id = input("Enter customer ID to update: ").strip().upper()
             customer = self.find_customer(customer_id)
@@ -205,17 +247,17 @@ class VehicleRentalSystem:
             print(f"Update error: {error}")
 
     def delete_customer(self):
-        # Delete a customer if they have no active rentals.
         try:
             customer_id = input("Enter customer ID to delete: ").strip().upper()
             customer = self.find_customer(customer_id)
             if customer is None:
                 raise ValueError("Customer does not exist.")
 
-            for vehicle in self.vehicles:
-                if vehicle.rented_by is not None:
-                    if vehicle.rented_by.lower() == customer.customer_id.lower():
-                        raise ValueError("Cannot delete customer with rented vehicles.")
+            # Uses linear search to check rentals for this customer
+            rented = linear_search_exact(self.vehicles, "rented_by",
+                                          customer.customer_id)
+            if rented:
+                raise ValueError("Cannot delete customer with rented vehicles.")
 
             if not self.confirm(
                 f"Permanently delete customer '{customer.customer_name}' "
@@ -231,7 +273,6 @@ class VehicleRentalSystem:
 
     # ---------- VEHICLE CRUD ----------
     def register_vehicle(self):
-        # Collect, validate and register a new vehicle.
         try:
             registration = input("Enter vehicle registration no: ").strip().upper()
             model = input("Enter vehicle model: ").strip()
@@ -262,7 +303,6 @@ class VehicleRentalSystem:
             print(f"Registration error: {error}")
 
     def update_vehicle(self):
-        # Update an existing vehicle's model and/or type.
         try:
             registration = input("Enter vehicle registration to update: ").strip().upper()
             vehicle = self.find_vehicle(registration)
@@ -300,7 +340,6 @@ class VehicleRentalSystem:
             print(f"Update error: {error}")
 
     def delete_vehicle(self):
-        # Delete a vehicle if it is not currently rented.
         try:
             registration = input("Enter vehicle registration to delete: ").strip().upper()
             vehicle = self.find_vehicle(registration)
@@ -322,9 +361,8 @@ class VehicleRentalSystem:
         except (ValueError, TypeError) as error:
             print(f"Delete error: {error}")
 
-    # ---------- SEARCH ----------
+    # ---------- SEARCH (linear) ----------
     def search_vehicle(self):
-        # Search for vehicles by registration number or model.
         try:
             print("\n1. Search by registration number")
             print("2. Search by vehicle model")
@@ -337,15 +375,12 @@ class VehicleRentalSystem:
             if not search_value:
                 raise ValueError("Search value cannot be empty.")
 
-            # Store all vehicles that match the search criteria.
-            matches = []
-            for vehicle in self.vehicles:
-                if choice == "1":
-                    field = vehicle.registration_number
-                else:
-                    field = vehicle.vehicle_model
-                if search_value.lower() in field.lower():
-                    matches.append(vehicle)
+            if choice == "1":
+                field = "registration_number"
+            else:
+                field = "vehicle_model"
+
+            matches = linear_search_contains(self.vehicles, field, search_value)
 
             if matches:
                 for vehicle in matches:
@@ -355,15 +390,11 @@ class VehicleRentalSystem:
         except (ValueError, TypeError) as error:
             print(f"Search error: {error}")
 
-    # ---------- SEARCH AVAILABLE VEHICLES (NEW) ----------
     def search_available_vehicles(self):
-        # Display only vehicles whose status is "Available".
         print("\n========== AVAILABLE VEHICLES ==========")
 
-        available = []
-        for vehicle in self.vehicles:
-            if vehicle.status == "Available":
-                available.append(vehicle)
+        # Uses linear search (exact match on status = "Available")
+        available = linear_search_exact(self.vehicles, "status", "Available")
 
         if not available:
             print("No vehicles are currently available.")
@@ -375,7 +406,6 @@ class VehicleRentalSystem:
 
     # ---------- RENT / RETURN ----------
     def rent_vehicle(self):
-        # Assign an available vehicle to a registered customer.
         try:
             customer_id = input("Enter customer ID: ").strip().upper()
             registration = input("Enter vehicle registration: ").strip().upper()
@@ -405,7 +435,6 @@ class VehicleRentalSystem:
             print(f"Rental error: {error}")
 
     def return_vehicle(self):
-        # Process the return of a rented vehicle.
         try:
             registration = input("Enter vehicle registration: ").strip().upper()
 
@@ -430,7 +459,6 @@ class VehicleRentalSystem:
     # ---------- DISPLAY ----------
     @staticmethod
     def display_vehicle(vehicle):
-        # Display the details of a single vehicle object.
         print("\nRegistration:", vehicle.registration_number)
         print("Model:", vehicle.vehicle_model)
         print("Type:", vehicle.vehicle_type)
@@ -441,17 +469,14 @@ class VehicleRentalSystem:
             print(f"Rented by: {vehicle.rented_by}")
 
     def display_vehicles(self):
-        # Display all registered vehicles.
         if not self.vehicles:
             print("No vehicles registered.")
             return
-
         for vehicle in self.vehicles:
             self.display_vehicle(vehicle)
 
     # ---------- MENU ----------
     def run(self):
-        # Run the main menu and handle user selections.
         while True:
             try:
                 print("\n===== ABC VEHICLE RENTAL SYSTEM (OOP) =====")
@@ -506,7 +531,6 @@ class VehicleRentalSystem:
                 print(f"Unexpected error: {error}")
 
 
-# Application entry point.
 if __name__ == "__main__":
     try:
         system = VehicleRentalSystem()

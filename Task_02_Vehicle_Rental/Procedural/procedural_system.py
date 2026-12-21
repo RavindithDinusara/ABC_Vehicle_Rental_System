@@ -1,4 +1,84 @@
-# Procedural V_Rental version — simplified using fundamentals only
+# Procedural V_Rental — linear search defined and used in this file
+
+# ---------- LINEAR SEARCH HELPERS ----------
+
+def linear_search_exact(data, search_key, search_value):
+    """Find all records where search_key == search_value (case-insensitive)."""
+    if not search_key or search_value is None:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            if isinstance(record, dict):
+                raw = record.get(search_key, "")
+            else:
+                raw = getattr(record, search_key, "")
+            if raw is None:
+                continue
+            current = str(raw).strip().casefold()
+            if current and current == target:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+def linear_search_contains(data, search_key, search_value):
+    """Find all records where search_key contains search_value (case-insensitive)."""
+    if not search_key:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            if isinstance(record, dict):
+                raw = record.get(search_key, "")
+            else:
+                raw = getattr(record, search_key, "")
+            if raw is None:
+                continue
+            if target in str(raw).casefold():
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
+
+def linear_search_any_field(data, fields, search_value):
+    """Find all records where ANY field contains search_value (case-insensitive)."""
+    if not fields:
+        return []
+    target = str(search_value).strip().casefold()
+    if not target:
+        return []
+
+    results = []
+    try:
+        for record in data:
+            matched = False
+            for field in fields:
+                if isinstance(record, dict):
+                    raw = record.get(field, "")
+                else:
+                    raw = getattr(record, field, "")
+                if raw is None:
+                    continue
+                if target in str(raw).casefold():
+                    matched = True
+                    break
+            if matched:
+                results.append(record)
+    except (TypeError, AttributeError):
+        return []
+    return results
+
 
 # GLOBAL DATA
 customers = [
@@ -18,7 +98,6 @@ VALID_VEHICLE_TYPES = ("Car", "SUV", "Van", "Motorcycle", "Truck")
 # ---------- HELPERS ----------
 
 def confirm(message):
-    """Ask the user for a yes/no confirmation."""
     while True:
         answer = input(f"{message} (y/n): ").strip().lower()
         if answer == "y" or answer == "yes":
@@ -29,23 +108,22 @@ def confirm(message):
 
 
 def find_customer(customer_id):
-    """Return the matching customer dict, or None."""
-    for customer in customers:
-        if customer["customer_id"] == customer_id:
-            return customer
+    """Return the matching customer dict, or None (uses linear search)."""
+    matches = linear_search_exact(customers, "customer_id", customer_id)
+    if matches:
+        return matches[0]
     return None
 
 
 def find_vehicle(registration_number):
-    """Return the matching vehicle dict, or None."""
-    for vehicle in vehicles:
-        if vehicle["registration_number"] == registration_number:
-            return vehicle
+    """Return the matching vehicle dict, or None (uses linear search)."""
+    matches = linear_search_exact(vehicles, "registration_number", registration_number)
+    if matches:
+        return matches[0]
     return None
 
 
 def canonical_vehicle_type(value):
-    """Return the canonical vehicle type, or None if invalid."""
     for t in VALID_VEHICLE_TYPES:
         if t.lower() == value.lower():
             return t
@@ -190,9 +268,10 @@ def delete_customer():
         if customer is None:
             raise ValueError("Customer does not exist.")
 
-        for vehicle in vehicles:
-            if vehicle["rented_by"] == customer_id:
-                raise ValueError("Cannot delete customer with rented vehicles.")
+        # Uses linear search to check for active rentals by this customer
+        rented = linear_search_exact(vehicles, "rented_by", customer_id)
+        if rented:
+            raise ValueError("Cannot delete customer with rented vehicles.")
 
         if not confirm(
             f"Permanently delete customer '{customer['customer_name']}' "
@@ -331,17 +410,13 @@ def search_vehicle():
         print("Invalid search option.")
         return
 
-    search_value = input("Enter search value: ").strip().lower()
+    search_value = input("Enter search value: ").strip()
     if not search_value:
         print("Search value cannot be empty.")
         return
 
-    # Simple linear scan — no comprehension
-    results = []
-    for vehicle in vehicles:
-        value = str(vehicle.get(search_key, "")).lower()
-        if search_value in value:
-            results.append(vehicle)
+    # Uses linear search (substring, case-insensitive)
+    results = linear_search_contains(vehicles, search_key, search_value)
 
     if not results:
         print("\nNo matching vehicles found.")
@@ -356,16 +431,13 @@ def search_vehicle():
         print(f"Status: {vehicle['status']}")
 
 
-# ---------- SEARCH AVAILABLE VEHICLES (NEW) ----------
+# ---------- SEARCH AVAILABLE VEHICLES ----------
 
 def search_available_vehicles():
-    """Display only vehicles whose status is 'Available'."""
     print("\n========== AVAILABLE VEHICLES ==========")
 
-    available = []
-    for vehicle in vehicles:
-        if vehicle["status"] == "Available":
-            available.append(vehicle)
+    # Uses linear search (exact match on status = "Available")
+    available = linear_search_exact(vehicles, "status", "Available")
 
     if not available:
         print("No vehicles are currently available.")
@@ -527,6 +599,5 @@ def main():
             print(f"\nUnexpected error: {type(error).__name__}: {error}")
 
 
-# APPLICATION ENTRY POINT
 if __name__ == "__main__":
     main()
