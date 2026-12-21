@@ -47,9 +47,7 @@ def run_benchmark():
     print("Measured repetitions: 9")
     print("Executions per repetition: 100")
     print("Search scenarios: First, Middle, Last and Missing")
-    print("\nNote: Measurements include sorting and hash-table "
-        "construction where applicable."
-    )
+    print("\nNote: Measurements include sorting and hash-table ""construction where applicable.")
     for size in dataset_sizes:
         data = generate_test_data(size)
         scenarios = get_search_scenarios(size)
@@ -57,12 +55,7 @@ def run_benchmark():
         print(f"DATASET SIZE: {size:,} RECORDS")
         print("=" * 90)
         print(
-            "{:<18} {:<20} {:<22} {:<15}".format(
-                "Search Condition",
-                "Algorithm",
-                "Time (milliseconds)",
-                "Result Count"
-            )
+            "{:<18} {:<20} {:<22} {:<15}".format("Search Condition","Algorithm","Time (milliseconds)", "Result Count")
         )
         print("-" * 90)
 
