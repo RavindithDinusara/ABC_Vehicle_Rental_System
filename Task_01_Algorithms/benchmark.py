@@ -6,10 +6,8 @@ from hash_search import hash_search
 
 def generate_test_data(size):
     #Generate synthetic customer records for benchmarking
-
     if type(size) is not int or size <= 0:
         raise ValueError("Dataset size must be a positive integer.")
-    
     records = []
     for number in range(1, size + 1):
         records.append({"customer_id": f"C{number:06d}",
