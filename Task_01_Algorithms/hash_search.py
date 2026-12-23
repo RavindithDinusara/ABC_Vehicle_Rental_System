@@ -1,53 +1,37 @@
-
-"""
-Hash-Based Search Algorithm
-Builds a dictionary-based hash table using the selected
-record attribute and retrieves all matching records.
-"""
+# Hasg search
+def normalise_value(value):
+    #Convert a value into a standard searchable format
+    if value is None:
+        return ""
+    return str(value).strip().casefold()
 
 def hash_search(data, search_key, search_value):
-    #Return all records matching the specified search value
-    # Validate the search inputs.
+    #Find matching records & Validate search input
     if not isinstance(search_key, str) or not search_key.strip():
         return []
-
     if search_value is None:
         return []
-
-    target = str(search_value).strip().casefold()
-
+    search_key = search_key.strip()
+    target = normalise_value(search_value)
     if not target:
         return []
-
-    # Ensure that the supplied data is iterable.
+    # Create an empty hash table.
+    hash_table = {}
+    # Process each record in the dataset.
     try:
-        records = iter(data)
+        for record in data:
+            # Process only valid dictionary records.
+            if isinstance(record, dict):
+                # Get and normalise the selected attribute.
+                attribute_value = normalise_value(record.get(search_key))
+                # Add records with non-empty values to the hash table.
+                if attribute_value:
+                    if attribute_value not in hash_table:
+                        hash_table[attribute_value] = []
+                    hash_table[attribute_value].append(record)
     except TypeError:
         return []
-
-    hash_table = {}
-
-    # Build the hash table using the selected attribute.
-    for record in records:
-
-        # Ignore records that are not dictionaries.
-        if not isinstance(record, dict):
-            continue
-
-        key = str(
-            record.get(search_key, "")
-        ).strip().casefold()
-
-        # Ignore missing or empty attributes.
-        if not key:
-            continue
-
-        # Create a list for new hash keys.
-        if key not in hash_table:
-            hash_table[key] = []
-
-        # Store records with duplicate keys together.
-        hash_table[key].append(record)
-
-    # Retrieve all records matching the target.
-    return hash_table.get(target, [])
+    # Look up the search value in the hash table.
+    if target in hash_table:
+        return hash_table[target]
+    return []

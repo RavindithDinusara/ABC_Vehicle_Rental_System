@@ -54,9 +54,7 @@ def run_benchmark():
         print("\n" + "=" * 90)
         print(f"DATASET SIZE: {size:,} RECORDS")
         print("=" * 90)
-        print(
-            "{:<18} {:<20} {:<22} {:<15}".format("Search Condition","Algorithm","Time (milliseconds)", "Result Count")
-        )
+        print("{:<18} {:<20} {:<22} {:<15}".format("Search Condition","Algorithm","Time (milliseconds)", "Result Count"))
         print("-" * 90)
 
         for scenario_name, target in scenarios.items():

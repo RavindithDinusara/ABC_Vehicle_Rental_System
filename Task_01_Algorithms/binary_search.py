@@ -1,79 +1,68 @@
-
-"""
-Binary Search Algorithm
-Sorts records by the selected attribute and uses
-a divide-and-conquer approach to find matching records.
-Returns all records containing the specified value.
-"""
+# Binary Search
+def normalise_value(value):
+    # Convert a value into a standard searchable format
+    if value is None:
+        return ""
+    return str(value).strip().casefold()
 
 def binary_search(data, search_key, search_value):
-    #Return all records matching the specified search value.
-    # Validate the search inputs.
+    # Find all matching records & validate search inputs
     if not isinstance(search_key, str) or not search_key.strip():
         return []
-
     if search_value is None:
         return []
-
-    target = str(search_value).strip().casefold()
-
+    search_key = search_key.strip()
+    target = normalise_value(search_value)
     if not target:
         return []
-
-    # Ensure that the supplied data is iterable.
+    # Create a list containing only valid records.
     try:
-        records = iter(data)
+        valid_records = [
+            record for record in data
+            if isinstance(record, dict)
+        ]
     except TypeError:
         return []
-
-    # Exclude invalid records.
-    valid_data = [
-        record for record in records
-        if isinstance(record, dict)
-    ]
-
     # Sort records by the selected attribute.
-    # Missing attributes are treated as empty strings.
-    sorted_data = sorted(
-        valid_data,
-        key=lambda record: str(
-            record.get(search_key, "")
-        ).strip().casefold()
-    )
-
+    sorted_records = sorted(valid_records,key=lambda record: normalise_value(record.get(search_key)))
+    # Set the initial search boundaries.
     low = 0
-    high = len(sorted_data) - 1
-    first_match = -1
-
-    # Locate the first occurrence of the target value.
+    high = len(sorted_records) - 1
+    found_index = -1
+    # Perform binary search.
     while low <= high:
-
-        mid = (low + high) // 2
-
-        current_value = str(sorted_data[mid].get(search_key, "")).strip().casefold()
-
-        if current_value == target:
-            first_match = mid
-            high = mid - 1
-        elif current_value < target:
-            low = mid + 1
-        else:
-            high = mid - 1
-
-    # Return an empty list if no matching record exists.
-    if first_match == -1:
-        return []
-
-    # Collect all duplicate matching records.
-    results = []
-    index = first_match
-    while index < len(sorted_data):
-
-        current_value = str(sorted_data[index].get(search_key, "")).strip().casefold()
-
-        if current_value != target:
+        middle = (low + high) // 2
+        middle_value = normalise_value(sorted_records[middle].get(search_key))
+        if middle_value == target:
+            found_index = middle
             break
-        results.append(sorted_data[index])
-        index += 1
-
+        elif middle_value < target:
+            low = middle + 1
+        else:
+            high = middle - 1
+    # Return an empty list when no match is found.
+    if found_index == -1:
+        return []
+    # Collect matching records to the left and right.
+    results = []
+    index = found_index
+    # Check matching records on the left side.
+    while index >= 0:
+        current_value = normalise_value(sorted_records[index].get(search_key))
+        if current_value == target:
+            results.append(sorted_records[index])
+            index -= 1
+        else:
+            break
+    # Reverse the left-side results to maintain sorted order.
+    results.reverse()
+    # Check matching records on the right side.
+    index = found_index + 1
+    while index < len(sorted_records):
+        current_value = normalise_value(sorted_records[index].get(search_key))
+        if current_value == target:
+            results.append(sorted_records[index])
+            index += 1
+        else:
+            break
     return results

@@ -1,34 +1,37 @@
-"""
-Linear Search Algorithm
-Searches records sequentially and returns all records
-matching the specified attribute and search value.
-"""
+# Linear Search
+def normalise_value(value):
+    #Convert a value into a standard searchable format
+    if value is None:
+        return ""
+    return str(value).strip().casefold()
+
 def linear_search(data, search_key, search_value):
-    #Return all records matching the specified search value
-    # Validate the search inputs.
+    #Find all matching records & Validate search input
     if not isinstance(search_key, str) or not search_key.strip():
         return []
     if search_value is None:
         return []
-    target = str(search_value).strip().casefold()
-
+    search_key = search_key.strip()
+    target = normalise_value(search_value)
     if not target:
         return []
+    # Create an empty results list.
     results = []
-    # Ensure that the supplied data is iterable.
+
+    # Check each record in the dataset.
     try:
-        records = iter(data)
+        for record in data:
+            # Skip records that are not dictionaries.
+            if not isinstance(record, dict):
+                continue
+
+            # Get and normalise the selected attribute.
+            attribute_value = normalise_value(record.get(search_key))
+
+            # Add matching records to the results list.
+            if attribute_value == target:
+                results.append(record)
     except TypeError:
         return []
 
-    # Examine each record individually.
-    for record in records:
-        # Ignore records that are not dictionaries.
-        if not isinstance(record, dict):
-            continue
-        # Retrieve and normalize the selected attribute.
-        current_value = str(record.get(search_key, "")).strip().casefold()
-        # Collect every matching record.
-        if current_value and current_value == target:
-            results.append(record)
     return results
